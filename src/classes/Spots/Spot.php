@@ -22,6 +22,12 @@ class Spot {
     private ?string $refusalReason;
     private ?int $userId;
 
+    // Codes des types d'hébergement et des équipements du lieu
+    // (tables de liaison `spot_accommodation_types` et `spot_amenities`)
+    // Ex. : ['tent', '4x4'] et ['water', 'fire']
+    private array $accommodationTypes = [];
+    private array $amenities = [];
+
     // Constructeur pour initialiser l'objet
     // (la validation des données sera ajoutée avec le formulaire « Proposer un lieu »)
     public function __construct(
@@ -99,5 +105,22 @@ class Spot {
 
     public function getUserId(): ?int {
         return $this->userId;
+    }
+
+    public function getAccommodationTypes(): array {
+        return $this->accommodationTypes;
+    }
+
+    public function getAmenities(): array {
+        return $this->amenities;
+    }
+
+    // Setters utilisés par SpotsManager après lecture des tables de liaison
+    public function setAccommodationTypes(array $accommodationTypes): void {
+        $this->accommodationTypes = $accommodationTypes;
+    }
+
+    public function setAmenities(array $amenities): void {
+        $this->amenities = $amenities;
     }
 }

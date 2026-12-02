@@ -1,6 +1,21 @@
 <?php
 
 /**
+ * Lit un paramètre de l'URL (superglobale `$_GET`) sous forme de texte.
+ *
+ * Renvoie une chaîne vide si le paramètre est absent ou s'il n'est pas un texte
+ * simple : une URL modifiée à la main comme `spots.php?canton[]=VD` envoie un
+ * tableau, ce qui provoquerait une erreur plus loin dans le code.
+ */
+function getQueryParameter(string $name): string {
+    if (!isset($_GET[$name]) || is_array($_GET[$name])) {
+        return '';
+    }
+
+    return $_GET[$name];
+}
+
+/**
  * Affiche une partie d'interface (un "composant") stockée dans le dossier
  * `components`.
  * (repris du cours ProgServ2, chapitre 5)
