@@ -12,3 +12,7 @@ Thumbs.db
 
 # Folder config file
 [Dd]esktop.ini
+
+## Projet
+# Configuration locale (identifiants de la base de données) : ne jamais versionner
+config/database.ini

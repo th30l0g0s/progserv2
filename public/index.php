@@ -1,48 +1,55 @@
 <?php
-const DB_HOST = 'mariadb';
-const DB_PORT = 3306;
-const DB_NAME = 'my_database';
-const DB_USER = 'username';
-const DB_PASSWORD = 'password';
+require __DIR__ . '/../src/utils/autoloader.php';
+require_once __DIR__ . '/../src/utils/functions.php';
 
-$dsn = "mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME . ";charset=utf8mb4";
+use Spots\SpotsManager;
 
-$pdo = new PDO($dsn, DB_USER, DB_PASSWORD);
+// Création d'une instance de SpotsManager
+$spotsManager = new SpotsManager();
 
-$sql = "SELECT * FROM my_table";
-
-$stmt = $pdo->prepare($sql);
-
-$stmt->execute();
-
-$results = $stmt->fetchAll();
+// Récupération des lieux publiés
+$spots = $spotsManager->getPublishedSpots();
 ?>
 
 <!DOCTYPE html>
 <html lang="fr">
 
 <?php render('head', [
-    'title' => "Page d'accueil | Plac4night",
-    'destription' => "Place4night - Gestionnaire des places pour passer la nuit - Page d'accueil",
+    'title' => "Page d'accueil | site4night",
+    'description' => "site4night - Trouvez et partagez des lieux où passer la nuit en tente, 4x4 ou camping-car en Suisse",
 ]); ?>
 
 <body>
-    <h1>ProgServ2 Course PHP Template</h1>
+    <?php render('header'); ?>
 
-    <p>Bienvenue dans votre projet PHP pour le cours ProgServ2 à la HEIG-VD !</p>
+    <main>
+        <section class="hero">
+            <h1>Où passer la nuit ce soir ?</h1>
 
-    <h2>Résultats de la base de données :</h2>
+            <p>
+                Une communauté de voyageurs référence, recherche et évalue des lieux
+                pour dormir en tente, en 4x4 aménagé ou en camping-car.
+            </p>
 
-    <ul>
-        <?php foreach ($results as $row) { ?>
-            <li>ID: <?= htmlspecialchars($row['id']) ?>
-                <ul>
-                    <li>Column1: <?= htmlspecialchars($row['column1']) ?></li>
-                    <li>Column2: <?= htmlspecialchars($row['column2']) ?></li>
-                </ul>
-            </li>
-        <?php } ?>
-    </ul>
+            <p><a class="button" href="./spots.php">Rechercher un lieu</a></p>
+        </section>
+
+        <section>
+            <h2>Lieux publiés</h2>
+
+            <?php if (empty($spots)) { ?>
+                <p>Aucun lieu publié pour le moment.</p>
+            <?php } else { ?>
+                <div class="spot-grid">
+                    <?php foreach ($spots as $spot) { ?>
+                        <?php render('spot-card', ['spot' => $spot]); ?>
+                    <?php } ?>
+                </div>
+            <?php } ?>
+        </section>
+    </main>
+
+    <?php render('footer'); ?>
 </body>
 
 </html>

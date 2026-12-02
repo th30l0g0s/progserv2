@@ -239,6 +239,8 @@ Conformément aux règles du projet, toute aide externe est déclarée ici
 | ---------- | ------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 19.11.2026 | Claude (Anthropic) | `cahier_charges.md` | Relecture du cahier des charges par rapport aux critères officiels du projet, ajout de la correspondance avec la grille, précision du modèle de données et des e-mails. Contenu relu, compris et validé par l'auteur. |
 | 20.11.2026 | Claude (Anthropic) | Diagrammes, `src/db/script.sql`, § 6 | Ajout de `updated_at` et du marquage « optionnel » dans les diagrammes réalisés par l'auteur, correction de deux notes, rédaction et test du script SQL à partir du MPD, mise à jour du § 6. |
+| 02.12.2026 | Claude (Anthropic) | `README.md` | Rédaction du README : lancement du projet, structure, journal détaillé des étapes réalisées, questions ouvertes. |
+| 02.12.2026 | Claude (Anthropic) | `src/`, `public/`, `config/` | Mise en place de la structure du code d'après les exemples du cours (chapitres 4 et 5) : autoloader, `render()`, connexion PDO via fichier de configuration non versionné, classes `Database`, `Spots\Spot`, `Spots\SpotsManager` (+ interfaces), composants d'interface et page d'accueil. |
 
 ## 12. Bilan final
 
