@@ -16,6 +16,21 @@ function getQueryParameter(string $name): string {
 }
 
 /**
+ * Lit un champ envoyé par un formulaire en méthode POST (superglobale
+ * `$_POST`) sous forme de texte.
+ *
+ * Même principe que `getQueryParameter()` : renvoie une chaîne vide si le
+ * champ est absent ou si un formulaire modifié envoie un tableau (`name[]=…`).
+ */
+function getPostParameter(string $name): string {
+    if (!isset($_POST[$name]) || is_array($_POST[$name])) {
+        return '';
+    }
+
+    return $_POST[$name];
+}
+
+/**
  * Affiche une partie d'interface (un "composant") stockée dans le dossier
  * `components`.
  * (repris du cours ProgServ2, chapitre 5)
