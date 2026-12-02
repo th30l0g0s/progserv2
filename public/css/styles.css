@@ -218,3 +218,75 @@ main {
 .review p {
     margin: 0.25rem 0;
 }
+
+/* Formulaire « Proposer un lieu » */
+.spot-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-width: 48rem;
+    padding: 1rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+}
+
+.spot-form label,
+.spot-form legend {
+    font-weight: 600;
+}
+
+.spot-form input[type="text"],
+.spot-form input[type="number"],
+.spot-form textarea,
+.spot-form select {
+    width: 100%;
+    padding: 0.4rem;
+    font: inherit;
+}
+
+.spot-form .row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+}
+
+.spot-form fieldset {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.spot-form fieldset label {
+    margin-right: 1rem;
+    font-weight: 400;
+}
+
+.spot-form button {
+    align-self: flex-start;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+}
+
+/* Messages de confirmation et d'erreur */
+.message {
+    margin: 1rem 0;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius);
+}
+
+.message p,
+.message ul {
+    margin: 0;
+}
+
+.message.success {
+    border-left: 4px solid var(--color-primary);
+    background: #e3f1e9;
+}
+
+.message.error {
+    border-left: 4px solid #b3261e;
+    background: #fbe4e2;
+}
