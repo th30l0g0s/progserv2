@@ -107,19 +107,33 @@ progserv2/
 ├── docs/                     Maquette, diagrammes MCD/MLD/MPD, workflow Git
 ├── public/                   Seul dossier destiné au navigateur
 │   ├── css/styles.css        Feuille de style
-│   └── index.php             Page d'accueil
+│   ├── index.php             Page d'accueil
+│   ├── spots.php             Liste et recherche des lieux (filtres)
+│   └── spot.php              Détail d'un lieu (fiche, avis, note moyenne)
 ├── src/
 │   ├── classes/              Classes PHP (une classe par fichier)
 │   │   ├── Database.php
 │   │   ├── DatabaseInterface.php
-│   │   └── Spots/            Namespace `Spots` : tout ce qui concerne les lieux
-│   │       ├── Spot.php
-│   │       ├── SpotsManager.php
-│   │       └── SpotsManagerInterface.php
+│   │   ├── References/       Listes fixes : cantons, types, équipements
+│   │   │   ├── ReferencesManager.php
+│   │   │   └── ReferencesManagerInterface.php
+│   │   ├── Reviews/          Avis
+│   │   │   ├── Review.php
+│   │   │   ├── ReviewsManager.php
+│   │   │   └── ReviewsManagerInterface.php
+│   │   ├── Spots/            Lieux
+│   │   │   ├── Spot.php
+│   │   │   ├── SpotsManager.php
+│   │   │   └── SpotsManagerInterface.php
+│   │   └── Users/            Utilisateurs
+│   │       ├── User.php
+│   │       ├── UsersManager.php
+│   │       └── UsersManagerInterface.php
 │   ├── db/script.sql         Création de la base + données de test
 │   └── utils/
 │       ├── autoloader.php    Chargement automatique des classes
-│       └── functions.php     Fonction render() pour afficher les composants
+│       ├── constants.php     Libellés affichés (types, équipements, accès, prix)
+│       └── functions.php     render() et getQueryParameter()
 ├── cahier_charges.md
 ├── compose.yaml              Services Docker du cours
 └── README.md                 Ce document
@@ -369,28 +383,263 @@ réécrite. Ont été retirés :
   `Spots\SpotsManager` et `Spots\SpotsManagerInterface`. Le composant
   `spot-card` s'affiche correctement, et un nom contenant du HTML est bien
   échappé.
-- **Pas encore fait :** test de la page complète avec la base, car Docker
-  n'était pas démarré. Procédure : [Lancer le projet en local](#lancer-le-projet-en-local),
-  puis vérifier que les 3 lieux publiés du script de test s'affichent (Col du
-  Mollendruz, Lac de Tseuzier, Col des Mosses).
+- Test avec la base (fait à l'étape 5) : l'accueil affiche bien les 3 lieux
+  publiés du script de test (Col du Mollendruz, Lac de Tseuzier, Col des
+  Mosses). Le lieu en attente et le lieu refusé n'apparaissent pas.
 
 #### 4.9 Limites connues à ce stade
 
-- Les liens du menu et des cartes (`spots.php`, `spot.php`, `login.php`,
-  `register.php`) mènent à des pages qui n'existent pas encore.
-- Le dossier `componets/` (faute de frappe, fichiers vides) n'est plus utilisé.
-  Il est remplacé par `components/` et peut être supprimé.
+- Les liens `login.php` et `register.php` du menu mènent à des pages qui
+  n'existent pas encore (étape « Sessions et authentification »).
+- Le dossier `componets/` (faute de frappe) a été supprimé et remplacé par
+  `components/`.
+
+### Étape 5 – Pages publiques « Recherche » et « Détail d'un lieu » (02.12.2026)
+
+**Objectif :** réaliser les écrans 02 et 03 de la maquette, c'est-à-dire les
+§ 4.2 et 4.3 du cahier des charges : rechercher un lieu avec des filtres, puis
+consulter sa fiche avec ses avis et sa note moyenne. Branche Git :
+`feature/pages-lieux`, créée à partir de `feature/poo`.
+
+#### 5.1 Ce qui est enseigné et ce qui ne l'est pas
+
+Avant d'écrire le code, le dépôt de ProgServ2 et celui de
+[ProgServ1](https://github.com/heig-vd-progserv-course/heig-vd-progserv1-course)
+(prérequis du cours) ont été parcourus :
+
+| Élément                                                 | Où il est enseigné                              | Utilisé ? |
+| ------------------------------------------------------- | ----------------------------------------------- | --------- |
+| Formulaire `method="GET"`, `$_GET`, cases à cocher      | ProgServ1, chapitre 4 (formulaires)             | Oui       |
+| Boutons radio, `fieldset`, `checked` / `selected`       | ProgServ2, chapitre 5 (`create.php`)            | Oui       |
+| `in_array()`, `array_key_exists()`, `is_array()`        | ProgServ1 chap. 3 ; ProgServ2 chap. 7 et 9       | Oui       |
+| `round()`, `count()`                                    | ProgServ1, chapitre 3 (exercices)               | Oui       |
+| `filter_var(…, FILTER_VALIDATE_INT)`, `nl2br()`         | ProgServ2, chapitre 10                          | Oui       |
+| `http_response_code()`                                  | ProgServ2, chapitre 8 (page 403)                | Oui (404) |
+| Classe `\DateTime` et `->format()`                      | ProgServ2, chapitre 4 (`Tool`)                  | Oui       |
+| `JOIN`, `AVG()`, `GROUP BY`, sous-requêtes `IN (SELECT…)` | Non trouvés                                   | **Non**   |
+| Tableaux de formulaire `name="x[]"`                     | Non trouvé                                      | **Non**   |
+| `trim()`, `continue`, balise `<dl>`                     | Non trouvés                                     | **Non**   |
+
+Conséquences :
+
+- **Les filtres sont appliqués en PHP, pas en SQL.** Les types d'hébergement
+  et les équipements d'un lieu sont rangés dans des tables de liaison, donc les
+  filtrer en SQL demanderait des jointures. À la place, on lit les lieux
+  publiés, puis une boucle `foreach` garde ceux qui correspondent. C'est moins
+  performant mais tout à fait suffisant pour le nombre de lieux du projet.
+- **La note moyenne est calculée en PHP** : somme des notes ÷ nombre d'avis.
+- **Chaque équipement a sa propre case à cocher**, avec un nom distinct
+  (`amenity-water`, `amenity-fire`…), au lieu d'un tableau `amenities[]`.
+
+#### 5.2 Libellés affichés : `src/utils/constants.php`
+
+La base ne stocke que des **codes** (`tent`, `water`, `paved`…).
+[`src/utils/constants.php`](src/utils/constants.php) associe chaque code à son
+libellé français, comme `PET_SPECIES` dans l'exemple du chapitre 5 :
+
+```php
+const ACCOMMODATION_TYPES = ['tent' => 'Tente', '4x4' => 'Véhicule 4x4', 'campervan' => 'Camping-car'];
+```
+
+Ces constantes servent aussi de **liste des valeurs autorisées** pour les
+filtres. À l'étape multilingue, elles seront remplacées par les fichiers de
+traduction.
+
+#### 5.3 Tables de référence : `References\ReferencesManager`
+
+[`ReferencesManager`](src/classes/References/ReferencesManager.php) lit les
+listes fixes de la base :
+
+| Méthode                        | Renvoie                                  | Exemple                         |
+| ------------------------------ | ---------------------------------------- | ------------------------------- |
+| `getCantons()`                 | `[code => nom]`, trié par nom            | `['VD' => 'Vaud', …]`           |
+| `getAccessTypeCodes()`         | `[id => code]`                           | `[1 => 'paved', 2 => 'track']`  |
+| `getAccommodationTypeCodes()`  | `[id => code]`                           | `[1 => 'tent', …]`              |
+| `getAmenityCodes()`            | `[id => code]`                           | `[1 => 'water', …]`             |
+
+**Pourquoi :** la table `spots` contient `access_type_id = 1`, et la table de
+liaison contient `accommodation_type_id = 2`. Ces tableaux convertissent
+l'identifiant en code (`2` → `'4x4'`), puis `constants.php` convertit le code en
+libellé (`'4x4'` → `'Véhicule 4x4'`).
+
+Les trois dernières méthodes partagent une méthode privée,
+`getCodesFromTable()`. Le nom de la table y est inséré dans la requête, ce qui
+est sans danger : il est écrit en dur dans le code et ne vient jamais de
+l'utilisateur.
+
+#### 5.4 Lieux : types d'hébergement, équipements et recherche
+
+- [`Spot`](src/classes/Spots/Spot.php) a deux nouvelles propriétés :
+  `accommodationTypes` et `amenities`. Ce sont des tableaux de codes, par
+  exemple `['tent', '4x4']`, avec leurs getters et setters.
+- [`SpotsManager`](src/classes/Spots/SpotsManager.php) :
+  - **le constructeur** lit une seule fois les correspondances id → code
+    (avec `ReferencesManager`) ;
+  - **`createSpot()`** remplit maintenant aussi les types et les équipements
+    de chaque lieu, en lisant les tables `spot_accommodation_types` et
+    `spot_amenities` avec deux requêtes préparées ;
+  - **`searchPublishedSpots($accommodationType, $cantonCode, $amenities, $price)`**
+    est la nouvelle méthode de recherche. Pour chaque lieu publié, une variable
+    `$matches` vaut `true` au départ. Chaque filtre actif qui n'est pas
+    respecté la passe à `false`. Le lieu est gardé seulement si `$matches` est
+    encore `true`. Les équipements sont cumulatifs : cocher « Eau » et « Feu »
+    affiche les lieux qui ont **les deux**.
+
+#### 5.5 Avis et utilisateurs
+
+- [`Reviews\Review`](src/classes/Reviews/Review.php) : un avis (note,
+  commentaire, date de visite en `\DateTime`, auteur, lieu). Les constantes
+  `MIN_RATING` et `MAX_RATING` valent 1 et 5.
+- [`Reviews\ReviewsManager`](src/classes/Reviews/ReviewsManager.php) :
+  - `getReviewsBySpotId($spotId)` renvoie les avis d'un lieu, les plus récents
+    d'abord ;
+  - `getAverageRating($reviews)` renvoie la moyenne arrondie à une décimale, ou
+    `null` s'il n'y a aucun avis (pas de division par zéro).
+- [`Users\User`](src/classes/Users/User.php) et
+  [`Users\UsersManager`](src/classes/Users/UsersManager.php) : version
+  minimale, qui sert seulement à afficher le nom de l'auteur d'un avis. La
+  requête ne lit volontairement **pas** le mot de passe. L'inscription et la
+  connexion compléteront ces classes.
+
+#### 5.6 Page « Rechercher un lieu » : `public/spots.php`
+
+1. **Lecture des filtres** : chaque filtre est lu avec la nouvelle fonction
+   `getQueryParameter()` de [`functions.php`](src/utils/functions.php). Elle
+   renvoie `''` si le paramètre est absent ou si c'est un tableau. Une URL
+   modifiée à la main, comme `?canton[]=VD`, ne provoque donc pas d'erreur.
+2. **Validation** : une valeur n'est acceptée que si elle figure dans la liste
+   connue, vérifiée avec `array_key_exists()` sur les constantes ou sur la
+   liste des cantons. Sinon, le filtre est ignoré. On ne fait jamais confiance
+   aux données reçues.
+3. **Recherche** avec `searchPublishedSpots()`.
+4. **Affichage** :
+   - le formulaire garde les choix faits, grâce à `selected` et `checked` ;
+   - un lien « Réinitialiser » vide les filtres ;
+   - la page indique le nombre de résultats (« 1 lieu trouvé » ou « 3 lieux
+     trouvés ») et affiche les cartes, ou un message s'il n'y a aucun
+     résultat.
+
+**Pourquoi la méthode `GET` :** une recherche ne modifie rien. Les filtres
+apparaissent dans l'URL, qu'on peut donc partager ou ajouter aux favoris du
+navigateur.
+
+#### 5.7 Page « Détail d'un lieu » : `public/spot.php`
+
+1. L'identifiant est lu dans l'URL (`spot.php?id=1`) et vérifié avec
+   `filter_var(…, FILTER_VALIDATE_INT)`.
+2. Si le lieu n'existe pas ou **n'est pas publié** (en attente ou refusé), la
+   page renvoie le code HTTP **404** et affiche « Lieu introuvable ». Un lieu
+   non validé ne doit pas être visible du public. Son auteur et
+   l'administrateur pourront le voir après l'étape d'authentification.
+3. Sinon, la page affiche :
+   - le nom, le canton, gratuit ou payant, et la note moyenne avec le nombre
+     d'avis ;
+   - **l'avertissement légal** exigé par le cahier des charges (§ 2.4) ;
+   - la description ;
+   - un tableau d'informations : coordonnées GPS, altitude, accès, types
+     d'hébergement, équipements ;
+   - la liste des avis : note, auteur, date de visite et commentaire.
+4. `nl2br(htmlspecialchars(…))` conserve les retours à la ligne des textes
+   saisis. L'échappement est fait **avant** : sinon, du HTML malveillant
+   passerait.
+
+#### 5.8 Autres modifications
+
+- [`components/spot-card.php`](components/spot-card.php) affiche maintenant les
+  types d'hébergement sous forme d'étiquettes. Un commentaire `@var` indique à
+  l'éditeur le type de `$spot`, pour supprimer un faux avertissement
+  d'Intelephense.
+- [`public/index.php`](public/index.php) inclut `constants.php`, dont la carte
+  a besoin.
+- [`public/css/styles.css`](public/css/styles.css) contient les styles du
+  formulaire de filtres, des étiquettes, de l'avertissement, du tableau
+  d'informations et des avis.
+
+#### 5.9 Tests effectués (avec Docker et les données de `script.sql`)
+
+| URL testée                                        | Résultat attendu                       | Obtenu |
+| ------------------------------------------------- | -------------------------------------- | ------ |
+| `spots.php`                                       | Les 3 lieux publiés                    | ✅     |
+| `spots.php?accommodation-type=campervan`          | Mollendruz, Mosses                     | ✅     |
+| `spots.php?canton=VS`                             | Tseuzier                               | ✅     |
+| `spots.php?price=paid`                            | Mosses                                 | ✅     |
+| `spots.php?amenity-water=1&amenity-fire=1`        | Mollendruz                             | ✅     |
+| `spots.php?amenity-electricity=1&price=free`      | Aucun lieu                             | ✅     |
+| `spots.php?canton[]=VD&price=xyz&accommodation-type=<script>` | Filtres invalides ignorés, pas d'erreur | ✅ |
+| `spot.php?id=1`                                   | Fiche, note 4.5 sur 2 avis             | ✅     |
+| `spot.php?id=4` (en attente), `id=5` (refusé)     | 404 « Lieu introuvable »               | ✅     |
+| `spot.php?id=999`, `id=abc`, `id[]=1`, sans `id`  | 404 « Lieu introuvable »               | ✅     |
+
+Les journaux d'Apache ne contiennent aucune erreur ni aucun avertissement PHP.
+
+#### 5.10 Limites connues
+
+- Chaque manager ouvre sa propre connexion à la base (`new Database()`), comme
+  dans le cours. Une page peut donc en ouvrir plusieurs, ce qui reste
+  acceptable à cette échelle.
+- Pour chaque lieu, deux petites requêtes lisent ses types et ses équipements,
+  et une requête par avis lit son auteur. Avec des jointures, une seule requête
+  suffirait (voir la [question 2](#questions-ouvertes-à-poser-au-professeur)).
+- Les cartes de la liste n'affichent pas encore la note moyenne.
 
 ## Questions ouvertes à poser au professeur
 
 | #   | Question                                                                                                                      | Impact                                                       |
 | --- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | 1   | La protection **CSRF** est promise dans le cahier des charges (§ 7) mais n'est pas enseignée : peut-on l'ajouter ?            | Sinon, retirer la mention du cahier des charges              |
-| 2   | Peut-on utiliser **`JOIN`, `GROUP BY`, `AVG()`** (SQL vu dans un autre cours) ?                                                | Sinon, note moyenne calculée en PHP                          |
+| 2   | Peut-on utiliser **`JOIN`, `GROUP BY`, `AVG()`** (SQL vu dans un autre cours) ?                                                | Actuellement filtres et moyenne en PHP ; le SQL serait plus efficace |
 | 3   | Peut-on utiliser **`LIMIT`** ?                                                                                                 | Afficher seulement les derniers lieux sur l'accueil          |
+| 4   | Les notions de **ProgServ1** (prérequis : formulaires `GET`, cases à cocher, `round()`…) comptent-elles comme enseignées ?     | Utilisées à l'étape 5 ; sinon, à revoir                      |
 
 ## Utilisation de l'intelligence artificielle
 
-Conformément aux règles du projet, l'aide externe est déclarée dans la
-section 11 du [cahier des charges](cahier_charges.md#11-utilisation-doutils-dintelligence-artificielle)
-(date, outil, éléments concernés, justification).
+Conformément aux règles du projet et au document
+[_Justification de l'utilisation d'outils d'IA_](https://github.com/heig-vd-progserv-course/heig-vd-progserv2-course/blob/main/02-evaluations/02-projet-libre/JUSTIFICATION_IA.md)
+du cours, chaque utilisation est décrite ci-dessous : **quoi**, **comment ça
+fonctionne**, **pourquoi** et **comment c'est intégré**. Un résumé figure aussi
+dans la section 11 du
+[cahier des charges](cahier_charges.md#11-utilisation-doutils-dintelligence-artificielle).
+
+### Étapes 1 à 3 – Documentation (19 et 20.11.2026)
+
+J'ai utilisé Claude (Anthropic) pour relire le cahier des charges par rapport à
+la grille d'évaluation, adapter la maquette Figma à la portée réduite,
+compléter les diagrammes de données (`updated_at`, éléments optionnels) et
+écrire le script SQL à partir de mon MPD. Le détail est donné dans le
+[cahier des charges](cahier_charges.md#11-utilisation-doutils-dintelligence-artificielle)
+et dans [`docs/maquette.md`](docs/maquette.md).
+
+### Étape 4 – Structure du code orienté objet (02.12.2026)
+
+J'ai utilisé Claude Code (Anthropic) pour générer une première version de la
+structure du code : `autoloader.php`, `functions.php` (`render()`), les classes
+`Database`, `Spots\Spot` et `Spots\SpotsManager` avec leurs interfaces, les
+composants d'interface et la page d'accueil.
+
+Cette structure sert de base à toutes les pages. Une page inclut l'autoloader,
+crée un manager qui se connecte à la base grâce au fichier de configuration non
+versionné, récupère des objets, puis les affiche avec des composants. Le
+fonctionnement de chaque fichier est expliqué à l'[étape 4](#étape-4--structure-du-code-et-programmation-orientée-objet-séance-6-02122026).
+
+Je l'ai utilisé pour gagner du temps sur la mise en place, qui reprend des
+éléments déjà vus en cours. La première version générée utilisait des notions
+non enseignées : je l'ai fait réécrire en suivant à la lettre la solution de
+l'exercice 1 du chapitre 4 et les exemples du chapitre 5 (voir § 4.7). J'ai
+relu le code pour pouvoir l'expliquer et le faire évoluer.
+
+### Étape 5 – Pages de recherche et de détail (02.12.2026)
+
+J'ai utilisé Claude Code (Anthropic) pour générer une première version des pages
+`spots.php` et `spot.php` et des classes `ReferencesManager`, `Review`,
+`ReviewsManager`, `User` et `UsersManager`, ainsi que des modifications de
+`Spot` et `SpotsManager`.
+
+Ces éléments réalisent la recherche filtrée et la fiche d'un lieu. Les filtres
+sont validés puis appliqués en PHP par `searchPublishedSpots()`, et la note
+moyenne est calculée par `getAverageRating()` (voir l'[étape 5](#étape-5--pages-publiques--recherche--et--détail-dun-lieu--02122026)).
+
+Avant la génération, l'outil a vérifié dans les dépôts de ProgServ1 et de
+ProgServ2 quelles fonctions et notions étaient enseignées (tableau du § 5.1).
+Il a remplacé celles qui ne l'étaient pas (`JOIN`, `AVG()`, `trim()`,
+`continue`, `<dl>`), puis testé chaque page avec la base de données (tableau du
+§ 5.9). J'ai relu le code pour pouvoir l'expliquer et le faire évoluer.
