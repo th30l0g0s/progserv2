@@ -1,206 +1,396 @@
-# HEIG-VD ProgServ2 Course PHP Template
+# site4night
 
-Ce modèle de projet est conçu pour les étudiant.es du cours
-[_"Programmation Serveur 2 (ProgServ2)"_](https://github.com/heig-vd-progserv-course/heig-vd-progserv2-course)
-à la [HEIG-VD](https://heig-vd.ch).
+> Application web PHP réalisée dans le cadre du cours
+> [_Programmation serveur 2 (ProgServ2)_](https://github.com/heig-vd-progserv-course/heig-vd-progserv2-course)
+> à la [HEIG-VD](https://heig-vd.ch/), année académique 2026-2027.
 
-Il fournit une structure de base pour les projets PHP avec les éléments suivants
-:
+**site4night** permet à une communauté de voyageurs de **référencer, rechercher
+et évaluer des lieux où passer la nuit** en Suisse : en tente, en véhicule 4x4
+aménagé ou en camping-car. Chaque lieu indique les types d'hébergement adaptés,
+les équipements disponibles (eau, toilettes, feu, électricité) et son accès
+(route goudronnée, piste, sentier). Les lieux proposés sont validés par un
+administrateur avant d'être publiés.
 
-- Un serveur [Apache](https://httpd.apache.org/) avec
-  [PHP 8.5](https://www.php.net/) et les extensions nécessaires pour se
-  connecter à une base de données [MariaDB](https://mariadb.org/).
-- Une base de données [MariaDB](https://mariadb.org/) préconfigurée avec un
-  utilisateur et un mot de passe par défaut. Dans vos scripts PHP, utilisez le
-  nom d'hôte `mariadb` et les identifiants définis dans le fichier
-  `compose.yaml`.
-- Une interface web [phpMyAdmin](https://www.phpmyadmin.net/) pour gérer la base
-  de données MariaDB en utilisant les mêmes identifiants que ceux définis dans
-  le fichier `compose.yaml`.
-- Un serveur SMTP [Mailpit](https://mailpit.axllent.org/) pour tester l'envoi
-  d'e-mails depuis votre application PHP.
-- Des configurations recommandées pour l'éditeur de code
-  [Visual Studio Code](https://code.visualstudio.com/), y compris des extensions
-  utiles pour le développement PHP et la gestion de bases de données
-  ([PHP Intelephense](https://marketplace.visualstudio.com/items?itemName=bmewburn.vscode-intelephense-client),
-  [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode),
-  [SQLite Viewer](https://marketplace.visualstudio.com/items?itemName=qwtel.sqlite-viewer)).
+Ce document décrit **comment lancer le projet**, **comment il est organisé** et,
+étape par étape, **tout ce qui a été réalisé** (avec les raisons des choix).
+Il est mis à jour à la fin de chaque étape.
 
-Tous ses éléments sont configurés pour fonctionner avec
-[Docker Compose](https://docs.docker.com/compose/), ce qui permet de créer un
-environnement de développement isolé et reproductible.
+## Table des matières
 
-N'hésitez pas à personnaliser ce modèle et ce document pour ajouter des
-instructions spécifiques à votre projet ou des détails supplémentaires sur la
-configuration et l'utilisation du projet.
+- [Documents du projet](#documents-du-projet)
+- [Règle du projet : uniquement ce qui est enseigné](#règle-du-projet--uniquement-ce-qui-est-enseigné)
+- [Lancer le projet en local](#lancer-le-projet-en-local)
+- [Structure du projet](#structure-du-projet)
+- [Fonctionnement d'une page](#fonctionnement-dune-page)
+- [Journal des étapes](#journal-des-étapes)
+- [Questions ouvertes à poser au professeur](#questions-ouvertes-à-poser-au-professeur)
+- [Utilisation de l'intelligence artificielle](#utilisation-de-lintelligence-artificielle)
 
-## Utiliser ce modèle pour votre projet
+## Documents du projet
 
-1. Cliquez sur le bouton "Use this template" (Utiliser ce modèle) sur la page
-   GitHub de ce dépôt.
-2. Donnez un nom à votre nouveau dépôt et configurez les options selon vos
-   préférences.
-3. Invitez les membres de votre équipe à collaborer sur le projet en leur
-   donnant accès au dépôt (si applicable).
-4. Chaque membre de l'équipe doit cloner le nouveau dépôt sur sa machine locale
-   pour commencer à travailler sur le projet.
-5. Utilisez le workflow GitHub étudié en cours pour gérer les branches, les
-   commits et les pull requests afin de collaborer efficacement sur le projet.
+| Document                                                     | Contenu                                                        |
+| ------------------------------------------------------------ | -------------------------------------------------------------- |
+| [`cahier_charges.md`](cahier_charges.md)                     | Cahier des charges : fonctionnalités, pages, rôles, données    |
+| [`docs/maquette.md`](docs/maquette.md)                       | Lien vers la maquette Figma et correspondance des écrans       |
+| [`docs/mcd_site4night.drawio.svg`](docs/mcd_site4night.drawio.svg) | Modèle conceptuel de données (MCD)                       |
+| [`docs/mld_site4night.drawio.svg`](docs/mld_site4night.drawio.svg) | Modèle logique de données (MLD)                          |
+| [`docs/mpd_site4night.drawio.svg`](docs/mpd_site4night.drawio.svg) | Modèle physique de données (MPD)                         |
+| [`src/db/script.sql`](src/db/script.sql)                     | Script de création de la base de données et données de test    |
+| [`docs/WORKFLOW.md`](docs/WORKFLOW.md)                       | Procédure Git/GitHub suivie pour chaque tâche                  |
+| [`README_template.md`](README_template.md)                   | README d'origine du modèle du cours (Docker, phpMyAdmin, etc.) |
+
+## Règle du projet : uniquement ce qui est enseigné
+
+Le projet ne doit utiliser **que du code, des fonctions PHP, des bibliothèques
+et des technologies enseignés dans le cours**
+([dépôt du cours](https://github.com/heig-vd-progserv-course/heig-vd-progserv2-course)),
+sauf exception demandée en direct au professeur.
+
+Concrètement, le code reprend la structure et le style des exemples et des
+solutions du cours. Ce qui n'est pas enseigné est soit évité, soit noté dans la
+section [Questions ouvertes](#questions-ouvertes-à-poser-au-professeur) en
+attendant l'accord du professeur.
+
+## Lancer le projet en local
+
+Prérequis : Docker Desktop et Visual Studio Code (voir
+[`README_template.md`](README_template.md) pour le détail de l'environnement du
+cours).
+
+1. **Démarrer les services** dans un terminal, à la racine du projet :
+
+   ```bash
+   docker compose up
+   ```
+
+   | Service    | Adresse                 | Rôle                                  |
+   | ---------- | ----------------------- | ------------------------------------- |
+   | Apache/PHP | <http://localhost:8080> | Serveur web qui exécute le PHP        |
+   | phpMyAdmin | <http://localhost:9090> | Interface web pour gérer la base      |
+   | Mailpit    | <http://localhost:8025> | Boîte de réception des e-mails de test |
+   | MariaDB    | port 3306               | Base de données                       |
+
+2. **Créer la configuration de la base de données** : copier
+   `config/database.ini.example` en `config/database.ini`. Les valeurs par
+   défaut fonctionnent avec Docker. Ce fichier contient des mots de passe : il
+   est ignoré par Git et ne doit jamais être versionné.
+
+   ```bash
+   cp config/database.ini.example config/database.ini
+   ```
+
+3. **Créer les tables** : ouvrir phpMyAdmin, sélectionner la base
+   `my_database`, onglet _SQL_, coller le contenu de
+   [`src/db/script.sql`](src/db/script.sql) et exécuter. Le script peut être
+   relancé : il supprime puis recrée toutes les tables (les données sont
+   perdues). Il crée aussi deux comptes de test (un administrateur et un
+   utilisateur), dont les mots de passe sont indiqués en commentaire dans le
+   script.
+
+4. **Ouvrir l'application** : <http://localhost:8080/public/>
+
+   Apache sert la racine du projet ; c'est pour cela que l'adresse contient
+   `/public/`. Seul ce dossier contient des pages destinées au navigateur.
 
 ## Structure du projet
 
-- `.devcontainer/`: Contient la configuration pour le développement dans un
-  conteneur Debian (Trixie) avec Visual Studio Code.
-- `.vscode/`: Contient les paramètres recommandés pour Visual Studio Code.
-- `.gitignore`: Fichier de configuration pour Git, spécifiant les fichiers et
-  dossiers à ignorer.
-- `compose.yaml`: Fichier de configuration pour Docker Compose, définissant les
-  services nécessaires pour le projet, avec :
-  - [Apache](https://httpd.apache.org/) : Serveur web pour exécuter les fichiers
-    PHP.
-  - [MariaDB](https://mariadb.org/) : Base de données relationnelle.
-  - [phpMyAdmin](https://www.phpmyadmin.net/) : Interface web pour gérer la base
-    de données MariaDB.
-  - [Mailpit](https://mailpit.axllent.org/) : Serveur SMTP pour tester l'envoi
-    d'e-mails.
-- `index.php`: Fichier PHP principal du projet.
-- `script.sql`: Fichier SQL pour créer la table `my_table` dans la base de
-  données.
-- `README.md`: Ce fichier de documentation.
-
-## Ouvrir le projet localement
-
-> [!NOTE]
->
-> Il est important d'ouvrir le dossier du projet directement et non un dossier
-> parent.
->
-> Pensez à bien ouvrir le dossier du projet lui-même (celui qui contient ce
-> fichier README.md) et non un dossier parent. Ouvrir un dossier parent peut
-> entraîner des problèmes de configuration et de fonctionnement de Visual Studio
-> Code.
-
-1. Clonez ce dépôt sur votre machine locale.
-2. Ouvrez ce dossier dans Visual Studio Code.
-
-## Ouvrir le projet dans un conteneur de développement
-
-Si vous avez l'extension
-[Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
-installée, Visual Studio Code vous proposera d'ouvrir le projet dans un
-conteneur Docker.
-
-Acceptez cette proposition pour bénéficier d'un environnement de développement
-préconfiguré.
-
-Si aucune notification n'apparaît, vous pouvez ouvrir manuellement le conteneur
-en utilisant la commande _"Dev Containers: Reopen in Container"_ dans la palette
-de commandes (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> sur Windows/Linux ou
-<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> sur macOS).
-
-## Démarrer les services Docker
-
-Pour démarrer les services Docker nécessaires à développer des applications PHP,
-ouvrez un terminal intégré dans Visual Studio Code et exécutez la commande
-suivante :
-
-```bash
-# Démarre tous les services définis dans le fichier compose.yaml
-docker compose up
+```text
+progserv2/
+├── components/               Parties d'interface réutilisables (chapitre 5)
+│   ├── head.php              <head> : encodage, titre, description, CSS
+│   ├── header.php            En-tête et menu de navigation
+│   ├── footer.php            Pied de page (avec l'avertissement légal)
+│   └── spot-card.php         Carte résumant un lieu
+├── config/
+│   ├── database.ini.example  Modèle de configuration (versionné)
+│   └── database.ini          Vraie configuration (NON versionnée)
+├── docs/                     Maquette, diagrammes MCD/MLD/MPD, workflow Git
+├── public/                   Seul dossier destiné au navigateur
+│   ├── css/styles.css        Feuille de style
+│   └── index.php             Page d'accueil
+├── src/
+│   ├── classes/              Classes PHP (une classe par fichier)
+│   │   ├── Database.php
+│   │   ├── DatabaseInterface.php
+│   │   └── Spots/            Namespace `Spots` : tout ce qui concerne les lieux
+│   │       ├── Spot.php
+│   │       ├── SpotsManager.php
+│   │       └── SpotsManagerInterface.php
+│   ├── db/script.sql         Création de la base + données de test
+│   └── utils/
+│       ├── autoloader.php    Chargement automatique des classes
+│       └── functions.php     Fonction render() pour afficher les composants
+├── cahier_charges.md
+├── compose.yaml              Services Docker du cours
+└── README.md                 Ce document
 ```
 
-Ceci va démarrer les services suivants dans des conteneurs Docker :
+Règles d'organisation :
 
-- Apache (port 8080) : Serveur web pour exécuter les fichiers PHP.
-- MariaDB (port 3306) : Base de données relationnelle.
-- phpMyAdmin (port 9090) : Interface web pour gérer la base de données MariaDB.
-- Mailpit (ports 1025 et 8025) : Serveur SMTP pour tester l'envoi d'e-mails.
+- **`public/`** contient uniquement les pages que l'on ouvre dans le navigateur.
+- **`src/`** et **`components/`** contiennent du code qui est seulement
+  **inclus** par les pages, jamais appelé directement.
+- **`config/`** contient les informations sensibles (mots de passe).
+- Le code est écrit en anglais, les commentaires en français (convention du
+  cours).
 
-## Se connecter à la base de données MariaDB avec phpMyAdmin
+## Fonctionnement d'une page
 
-La configuration Docker Compose inclut également phpMyAdmin, un outil web pour
-gérer les bases de données MariaDB.
+Exemple avec la page d'accueil [`public/index.php`](public/index.php) :
 
-Pour accéder à phpMyAdmin, ouvrez votre navigateur et rendez-vous à l'adresse
-suivante : <http://localhost:9090>.
-
-Vous pourrez alors vous connecter à la base de données en utilisant les
-identifiants décrits dans le fichier `compose.yaml` (par défaut, l'utilisateur
-est `username` et le mot de passe est `password`).
-
-## Exécuter des requêtes SQL sur la base de données MariaDB
-
-Une fois connecté à la base de données MariaDB via phpMyAdmin, vous pouvez
-exécuter des requêtes SQL pour créer des tables, insérer des données ou
-effectuer d'autres opérations sur la base de données.
-
-1. Ouvrez/créez un fichier SQL dans Visual Studio Code (par exemple,
-   `script.sql`).
-2. Écrivez votre requête SQL dans ce fichier (par exemple, une requête pour
-   créer une table ou insérer des données).
-3. Dans l'onglet "SQL" de phpMyAdmin, vous pouvez copier et coller votre requête
-   SQL depuis le fichier `script.sql` et l'exécuter pour appliquer les
-   modifications à la base de données.
-
-## Voir les données de la table `my_table`
-
-Une fois le ou les scripts SQL exécutés, vous pouvez vérifier que les données
-ont été correctement insérées dans la table `my_table` dans le menu latéral
-gauche de phpMyAdmin. Cliquez sur le nom de la base de données, puis sur le nom
-de la table pour voir les données.
-
-## Exécuter vos scripts PHP
-
-La configuration Docker Compose inclut un serveur web Apache avec PHP, ce qui
-vous permet d'exécuter vos scripts PHP directement dans le conteneur.
-
-Le serveur sera accessible à l'adresse <http://localhost:8080> dans votre
-navigateur.
-
-La liste des fichiers PHP disponibles sera affichée, et vous pourrez cliquer sur
-un fichier pour l'exécuter.
-
-Les scripts PHP peuvent se connecter à la base de données MariaDB en utilisant
-le nom d'hôte `mariadb` et les identifiants définis dans le fichier
-`compose.yaml`.
-
-En accédant à l'adresse <http://localhost:8080/public/index.php>, vous pourrez
-exécuter le script PHP principal du projet.
-
-La page d'accueil de démonstration affiche un message de bienvenue et utilise la
-base de données MariaDB pour afficher les données de la table `my_table`.
-
-## Visualiser les e-mails envoyés par votre application PHP
-
-Le serveur SMTP Mailpit est inclus dans la configuration Docker Compose pour
-vous permettre de tester l'envoi d'e-mails depuis votre application PHP.
-
-Pour accéder à l'interface web de Mailpit, ouvrez votre navigateur et
-rendez-vous à l'adresse suivante : <http://localhost:8025>.
-
-Vous y verrez la liste des e-mails envoyés par votre application PHP, ainsi que
-leur contenu et les détails de l'envoi.
-
-Si vous fermez/redémarrez Mailpit, les e-mails précédemment envoyés seront
-perdus, car ils ne sont pas stockés de manière persistante.
-
-## Arrêter les services Docker
-
-Si vous avez exécuté la commande `docker compose up` pour démarrer les services
-Docker, vous pouvez les arrêter avec le raccourci clavier
-<kbd>Ctrl</kbd>+<kbd>C</kbd> dans le terminal où la commande a été exécutée.
-Cela arrêtera les services et libérera les ressources utilisées par les
-conteneurs Docker.
-
-Sinon, vous pouvez également arrêter les services Docker en ouvrant un terminal
-intégré dans Visual Studio Code et en exécutant la commande suivante :
-
-```bash
-# Arrête tous les services définis dans le fichier compose.yaml
-docker compose down
+```text
+Navigateur ──► public/index.php
+                 │
+                 ├─ require src/utils/autoloader.php   → active le chargement automatique
+                 ├─ require src/utils/functions.php     → rend render() disponible
+                 │
+                 ├─ new SpotsManager()                 → l'autoloader charge
+                 │     │                                  src/classes/Spots/SpotsManager.php
+                 │     └─ new Database()               → lit config/database.ini
+                 │                                       et se connecte à MariaDB (PDO)
+                 │
+                 ├─ getPublishedSpots()                → requête préparée SELECT …
+                 │                                       → tableau d'objets Spot
+                 │
+                 └─ HTML : render('head'), render('header'),
+                           render('spot-card') pour chaque lieu, render('footer')
 ```
 
-Lorsque vous fermez Visual Studio Code, les conteneurs Docker seront
-automatiquement arrêtés. Dès que vous rouvrez Visual Studio Code et que vous
-exécutez à nouveau la commande `docker compose up`, les services Docker seront
-redémarrés.
+## Journal des étapes
+
+### Étape 1 – Cahier des charges (séance 2, 19.11.2026)
+
+**Objectif :** décrire précisément l'application avant de la programmer.
+
+**Réalisé :** [`cahier_charges.md`](cahier_charges.md), qui contient :
+
+- le contexte, l'objectif et le public cible ;
+- un avertissement légal : l'application ne garantit pas qu'il est permis de
+  dormir sur un lieu ; chaque fiche le rappelle ;
+- les **3 rôles** : visiteur, utilisateur, administrateur ;
+- les **fonctionnalités** : comptes, lieux, avis, administration, e-mails,
+  multilingue (français/anglais) ;
+- les **12 pages** prévues : 5 publiques, 7 privées ;
+- le modèle de données, les contraintes techniques et la planification ;
+- un tableau de correspondance avec la grille d'évaluation du cours ;
+- les fonctionnalités optionnelles, par ordre de priorité.
+
+**Décision importante :** le projet est réalisé seul après le départ du second
+membre de l'équipe (accord du corps enseignant). La portée a été réduite : les
+favoris et la gestion des utilisateurs sont devenus optionnels.
+
+**Workflow Git :** [`docs/WORKFLOW.md`](docs/WORKFLOW.md) décrit la procédure
+suivie pour chaque tâche : issue → branche → commits → pull request → fusion.
+
+### Étape 2 – Maquette de l'interface (séance 3, 19.11.2026)
+
+**Objectif :** dessiner les écrans avant de les coder.
+
+**Réalisé :** une maquette haute fidélité dans Figma (lien dans
+[`docs/maquette.md`](docs/maquette.md)), avec :
+
+- les composants communs : en-têtes (visiteur, utilisateur, admin), pied de
+  page, carte de lieu ;
+- les écrans 01 à 05 (pages publiques) et 06 à 12 (pages privées) ;
+- les éléments optionnels clairement marqués comme tels.
+
+[`docs/maquette.md`](docs/maquette.md) fait le lien entre chaque écran et la
+section correspondante du cahier des charges.
+
+### Étape 3 – Base de données (séance 4, 20.11.2026)
+
+**Objectif :** concevoir la base de données puis l'écrire en SQL.
+
+**Réalisé :**
+
+- les trois diagrammes, du plus abstrait au plus concret : MCD (entités et
+  associations), MLD (tables et clés), MPD (types MariaDB) ;
+- le script [`src/db/script.sql`](src/db/script.sql), qui crée les 10 tables et
+  insère les données de référence et de test.
+
+**Tables principales :**
+
+| Table                                      | Rôle                                                         |
+| ------------------------------------------ | ------------------------------------------------------------ |
+| `users`                                    | Comptes (rôle `user` ou `admin`, langue `fr` ou `en`)        |
+| `spots`                                    | Lieux (statut `pending`, `published` ou `refused`)           |
+| `reviews`                                  | Avis : note de 1 à 5, un seul avis par utilisateur et par lieu |
+| `cantons`, `access_types`                  | Listes fixes (26 cantons ; route, piste, sentier)            |
+| `accommodation_types`, `amenities`         | Listes fixes (tente, 4x4, camping-car ; eau, toilettes…)     |
+| `spot_accommodation_types`, `spot_amenities` | Liens plusieurs-à-plusieurs entre les lieux et ces listes  |
+| `favorites`                                | Favoris (fonctionnalité optionnelle)                         |
+
+**Choix expliqués :**
+
+- **Seul le code** des types et des équipements est stocké (`tent`, `water`…).
+  Le libellé affiché sera traduit dans les fichiers de langue (étape i18n).
+- La base protège elle-même la cohérence des données grâce à des contraintes
+  `CHECK` : une note est comprise entre 1 et 5, des coordonnées GPS restent dans
+  les bornes, et un lieu refusé a forcément un motif.
+- **Suppressions :** supprimer un lieu supprime ses avis (`CASCADE`). Supprimer
+  un utilisateur conserve ses lieux, mais sans auteur (`SET NULL`). Un canton
+  ou un type encore utilisé ne peut pas être supprimé (`RESTRICT`).
+- **La note moyenne n'est pas stockée.** Elle est calculée à partir des avis,
+  pour ne jamais être désynchronisée.
+
+### Étape 4 – Structure du code et programmation orientée objet (séance 6, 02.12.2026)
+
+**Objectif :** poser les fondations du code PHP orienté objet sur lesquelles
+toutes les pages seront construites. Branche Git : `feature/poo`.
+
+**Source :** la structure reprend la solution de l'exercice 1 du chapitre 4 du
+cours (bases de données) et les exemples du chapitre 5 (réutiliser des parties
+d'interface).
+
+#### 4.1 Configuration de la base de données
+
+- [`config/database.ini.example`](config/database.ini.example) : modèle versionné
+  avec les valeurs de Docker.
+- `config/database.ini` : la vraie configuration, créée en copiant le modèle.
+- [`.gitignore`](.gitignore) : ajout de `config/database.ini`.
+
+**Pourquoi :** le cahier des charges exige que les identifiants de connexion
+soient dans un fichier de configuration **non versionné**. Ainsi, le mot de
+passe de production (Infomaniak) ne se retrouvera jamais sur GitHub. Le fichier
+`.example` montre quelles clés remplir.
+
+#### 4.2 Chargement automatique des classes
+
+[`src/utils/autoloader.php`](src/utils/autoloader.php) enregistre une fonction
+avec `spl_autoload_register()`. La première fois qu'une page utilise une classe
+inconnue, par exemple `new SpotsManager()`, PHP appelle cette fonction :
+
+1. le nom complet de la classe, `Spots\SpotsManager`, devient `Spots/SpotsManager` ;
+2. la fonction construit le chemin `src/classes/Spots/SpotsManager.php` ;
+3. si ce fichier existe, elle l'inclut.
+
+**Pourquoi :** il n'y a plus besoin d'écrire un `require` par classe dans chaque
+page. Le namespace (`Spots`) correspond au dossier, ce qui range les classes
+par domaine. Ce mécanisme est exigé par le cahier des charges (§ 7).
+
+#### 4.3 Connexion à la base de données
+
+- [`src/classes/DatabaseInterface.php`](src/classes/DatabaseInterface.php) : contrat
+  avec une seule méthode, `getPdo()`.
+- [`src/classes/Database.php`](src/classes/Database.php) : le constructeur lit
+  `config/database.ini` avec `parse_ini_file()`, puis ouvre une connexion
+  **PDO** vers MariaDB en `utf8mb4` (accents et caractères spéciaux). Si le
+  fichier est absent ou illisible, une `Exception` explique le problème.
+
+Différence avec la solution du cours : le cours crée la base et les tables dans
+le constructeur. Ici, ce n'est pas nécessaire, car elles sont créées par
+`src/db/script.sql`.
+
+#### 4.4 Les lieux : `Spot`, `SpotsManager` et son interface
+
+- [`src/classes/Spots/Spot.php`](src/classes/Spots/Spot.php) : un objet `Spot`
+  représente une ligne de la table `spots`.
+  - Ses propriétés sont **privées** (encapsulation) et lisibles par des
+    **getters** (`getName()`, `getAltitude()`, `isFree()`…).
+  - Des constantes nomment les statuts possibles (`Spot::STATUS_PUBLISHED`…),
+    pour éviter les fautes de frappe dans les chaînes.
+  - La validation des données sera ajoutée avec le formulaire « Proposer un
+    lieu », comme dans la classe `Tool` du cours.
+- [`src/classes/Spots/SpotsManagerInterface.php`](src/classes/Spots/SpotsManagerInterface.php) :
+  liste les opérations disponibles sur les lieux.
+- [`src/classes/Spots/SpotsManager.php`](src/classes/Spots/SpotsManager.php) :
+  fait le lien avec la base de données.
+  - `getPublishedSpots()` : renvoie les lieux publiés, les plus récents
+    d'abord.
+  - `getSpotById($id)` : renvoie un lieu, ou `null` s'il n'existe pas.
+  - Une méthode privée `createSpot()` transforme une ligne SQL (tableau
+    associatif) en objet `Spot`. Elle est utilisée par les deux méthodes
+    ci-dessus pour ne pas répéter le code.
+
+**Sécurité :** toutes les requêtes sont **préparées** et les valeurs sont liées
+avec `bindValue()`. Une saisie de l'utilisateur ne peut donc pas modifier la
+requête SQL (protection contre l'injection SQL).
+
+#### 4.5 Composants d'interface
+
+[`src/utils/functions.php`](src/utils/functions.php) contient la fonction
+`render()` du cours :
+
+```php
+render('spot-card', ['spot' => $spot]);
+```
+
+Cet appel inclut `components/spot-card.php`. La fonction `extract()` transforme
+la clé `'spot'` du tableau en variable `$spot` utilisable dans le composant.
+
+Composants créés dans [`components/`](components/) :
+
+| Composant       | Contenu                                                                    |
+| --------------- | -------------------------------------------------------------------------- |
+| `head.php`      | Encodage, adaptation mobile, feuille de style, `$title` et `$description`  |
+| `header.php`    | Logo et menu : Accueil, Lieux, Connexion, Inscription                      |
+| `footer.php`    | Mention du cours et avertissement légal                                    |
+| `spot-card.php` | Nom du lieu (lien vers sa fiche), canton, altitude, gratuit ou payant      |
+
+**Pourquoi :** l'en-tête et le pied de page sont écrits une seule fois et
+réutilisés sur toutes les pages (objectif du chapitre 5).
+
+**Sécurité :** toute donnée affichée passe par `htmlspecialchars()`. Si un lieu
+s'appelle `<script>…</script>`, le navigateur affiche ce texte au lieu de
+l'exécuter (protection contre le XSS).
+
+#### 4.6 Page d'accueil
+
+[`public/index.php`](public/index.php) remplace la page de démonstration du
+modèle du cours. Elle affiche :
+
+- une présentation du concept et un bouton « Rechercher un lieu » ;
+- la liste des lieux publiés sous forme de cartes, ou un message s'il n'y en a
+  aucun.
+
+[`public/css/styles.css`](public/css/styles.css) contient un style de base
+écrit en CSS simple, avec des couleurs regroupées en variables et une grille de
+cartes qui s'adapte à la largeur de l'écran. Il reste à l'aligner sur la
+maquette Figma.
+
+#### 4.7 Corrections pour respecter la règle du cours
+
+Une première version utilisait des éléments absents du cours. Elle a été
+réécrite. Ont été retirés :
+
+- `declare(strict_types=1)`, les types combinés (`string|int`), la promotion
+  des propriétés dans le constructeur et les arguments nommés ;
+- une connexion « statique » partagée et des options PDO (`PDO::ATTR_…`) ;
+- une fonction `e()` raccourcie : on utilise `htmlspecialchars()` directement ;
+- les requêtes avec `JOIN`, `GROUP BY`, `AVG()` et `LIMIT`. En conséquence,
+  la note moyenne n'est pas encore affichée et l'accueil montre tous les lieux
+  publiés (voir les [questions ouvertes](#questions-ouvertes-à-poser-au-professeur)).
+
+#### 4.8 Tests effectués
+
+- Vérification de la syntaxe de tous les fichiers PHP (`php -l`) : aucune
+  erreur.
+- Test sans base de données : l'autoloader trouve `Database`,
+  `Spots\SpotsManager` et `Spots\SpotsManagerInterface`. Le composant
+  `spot-card` s'affiche correctement, et un nom contenant du HTML est bien
+  échappé.
+- **Pas encore fait :** test de la page complète avec la base, car Docker
+  n'était pas démarré. Procédure : [Lancer le projet en local](#lancer-le-projet-en-local),
+  puis vérifier que les 3 lieux publiés du script de test s'affichent (Col du
+  Mollendruz, Lac de Tseuzier, Col des Mosses).
+
+#### 4.9 Limites connues à ce stade
+
+- Les liens du menu et des cartes (`spots.php`, `spot.php`, `login.php`,
+  `register.php`) mènent à des pages qui n'existent pas encore.
+- Le dossier `componets/` (faute de frappe, fichiers vides) n'est plus utilisé.
+  Il est remplacé par `components/` et peut être supprimé.
+
+## Questions ouvertes à poser au professeur
+
+| #   | Question                                                                                                                      | Impact                                                       |
+| --- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| 1   | La protection **CSRF** est promise dans le cahier des charges (§ 7) mais n'est pas enseignée : peut-on l'ajouter ?            | Sinon, retirer la mention du cahier des charges              |
+| 2   | Peut-on utiliser **`JOIN`, `GROUP BY`, `AVG()`** (SQL vu dans un autre cours) ?                                                | Sinon, note moyenne calculée en PHP                          |
+| 3   | Peut-on utiliser **`LIMIT`** ?                                                                                                 | Afficher seulement les derniers lieux sur l'accueil          |
+
+## Utilisation de l'intelligence artificielle
+
+Conformément aux règles du projet, l'aide externe est déclarée dans la
+section 11 du [cahier des charges](cahier_charges.md#11-utilisation-doutils-dintelligence-artificielle)
+(date, outil, éléments concernés, justification).
