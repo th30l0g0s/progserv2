@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/../src/utils/autoloader.php';
 require_once __DIR__ . '/../src/utils/functions.php';
+require_once __DIR__ . '/../src/utils/constants.php';
 
 use Spots\SpotsManager;
 
