@@ -109,7 +109,8 @@ progserv2/
 │   ├── css/styles.css        Feuille de style
 │   ├── index.php             Page d'accueil
 │   ├── spots.php             Liste et recherche des lieux (filtres)
-│   └── spot.php              Détail d'un lieu (fiche, avis, note moyenne)
+│   ├── spot.php              Détail d'un lieu (fiche, avis, note moyenne)
+│   └── spot-create.php       Proposer un lieu (formulaire)
 ├── src/
 │   ├── classes/              Classes PHP (une classe par fichier)
 │   │   ├── Database.php
@@ -133,7 +134,7 @@ progserv2/
 │   └── utils/
 │       ├── autoloader.php    Chargement automatique des classes
 │       ├── constants.php     Libellés affichés (types, équipements, accès, prix)
-│       └── functions.php     render() et getQueryParameter()
+│       └── functions.php     render(), getQueryParameter() et getPostParameter()
 ├── cahier_charges.md
 ├── compose.yaml              Services Docker du cours
 └── README.md                 Ce document
@@ -337,7 +338,7 @@ Composants créés dans [`components/`](components/) :
 | Composant       | Contenu                                                                    |
 | --------------- | -------------------------------------------------------------------------- |
 | `head.php`      | Encodage, adaptation mobile, feuille de style, `$title` et `$description`  |
-| `header.php`    | Logo et menu : Accueil, Lieux, Connexion, Inscription                      |
+| `header.php`    | Logo et menu : Accueil, Lieux, Proposer un lieu, Connexion, Inscription    |
 | `footer.php`    | Mention du cours et avertissement légal                                    |
 | `spot-card.php` | Nom du lieu (lien vers sa fiche), canton, altitude, gratuit ou payant      |
 
@@ -582,6 +583,192 @@ Les journaux d'Apache ne contiennent aucune erreur ni aucun avertissement PHP.
   suffirait (voir la [question 2](#questions-ouvertes-à-poser-au-professeur)).
 - Les cartes de la liste n'affichent pas encore la note moyenne.
 
+### Étape 6 – Sécurité et formulaire « Proposer un lieu » (séance 7, 02.12.2026)
+
+**Objectif :** protéger toute l'application contre les attaques courantes
+(critère 6 de la grille : « injection SQL, XSS, etc. »). Le chapitre 6 du cours
+enseigne deux protections : les **requêtes préparées** (contre l'injection
+SQL) et l'**échappement** avec `htmlspecialchars()` (contre le XSS). Les
+contraintes du projet y ajoutent les acquis de ProgServ1 : **validation côté
+client et côté serveur** et nettoyage des saisies. Branche Git :
+`feature/securite`, créée à partir de `feature/pages-lieux`.
+
+L'étape comporte deux parties :
+
+1. un **audit** du code existant ;
+2. le premier formulaire qui **écrit** dans la base, « Proposer un lieu »
+   (écran 08 de la maquette, § 4.2 du cahier des charges). Jusqu'ici, les pages
+   ne faisaient que lire des données : c'est avec ce formulaire que la
+   validation des saisies devient nécessaire.
+
+#### 6.1 Audit du code existant
+
+| Point vérifié                                    | Résultat                                                                                   |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Requêtes SQL                                     | Les 8 requêtes sont préparées ; toutes les valeurs sont liées avec `bindValue()`.           |
+| Nom de table dans `ReferencesManager`            | Inséré dans la requête, mais écrit en dur dans le code : jamais une saisie de l'utilisateur. |
+| Affichage des données                            | Toutes les sorties passent par `htmlspecialchars()`, sauf deux `count()`, qui sont des nombres. |
+| Paramètres d'URL (`$_GET`)                       | Lus avec `getQueryParameter()` et comparés à une liste de valeurs connues.                  |
+| Erreur de connexion à la base                    | PHP 8.2+ masque le mot de passe dans la trace d'erreur (`SensitiveParameter`).              |
+| Mot de passe de la base                          | Dans `config/database.ini`, ignoré par Git.                                                 |
+
+**Conclusion :** aucune faille trouvée. Les pages existantes n'ont pas été
+modifiées.
+
+#### 6.2 Où sont vérifiées les données ?
+
+Le formulaire reprend le modèle de l'exercice 1 du chapitre 4 (classe `Tool`
+et page `create.php`). La vérification se fait en trois couches :
+
+```text
+Navigateur        Attributs HTML : required, minlength, maxlength, min, max
+   │              → message immédiat, mais facile à contourner
+   ▼
+Page PHP          spot-create.php : nombres, listes (canton, accès, prix),
+   │              au moins un type d'hébergement → liste de TOUTES les erreurs
+   ▼
+Objet Spot        Constructeur : longueur du nom et de la description,
+   │              coordonnées en Suisse, altitude, statut → exception
+   ▼
+Base de données   Requêtes préparées + contraintes CHECK et clés étrangères
+```
+
+**Pourquoi valider aussi côté serveur :** la validation du navigateur aide
+l'utilisateur, mais n'importe qui peut la contourner, par exemple en
+modifiant le HTML ou en envoyant la requête avec `curl`. Seule la
+validation côté serveur protège réellement les données.
+
+#### 6.3 Validation dans la classe `Spot`
+
+[`Spot`](src/classes/Spots/Spot.php) contient maintenant ses règles sous forme
+de **constantes** :
+
+| Constante                                 | Valeur          | Pourquoi                                    |
+| ----------------------------------------- | --------------- | ------------------------------------------- |
+| `NAME_MIN_LENGTH` / `NAME_MAX_LENGTH`     | 3 / 100         | 100 = taille de la colonne `VARCHAR(100)`   |
+| `DESCRIPTION_MIN_LENGTH` / `…_MAX_LENGTH` | 10 / 2000       | Une description utile, mais pas un roman    |
+| `LATITUDE_MIN` / `LATITUDE_MAX`           | 45.8 / 47.9     | Limites de la Suisse                        |
+| `LONGITUDE_MIN` / `LONGITUDE_MAX`         | 5.9 / 10.5      | Limites de la Suisse                        |
+| `ALTITUDE_MIN` / `ALTITUDE_MAX`           | 0 / 4634        | 4634 m = pointe Dufour, sommet de la Suisse |
+
+Le constructeur vérifie ces règles, comme celui de la classe `Tool` du cours.
+Si une valeur est invalide, il lève une `InvalidArgumentException` avec un
+message clair. Un objet `Spot` ne peut donc **jamais** contenir de données
+invalides, d'où qu'elles viennent. Il vérifie aussi que le statut existe, et
+qu'un lieu refusé a un motif (même règle que la contrainte `CHECK` de la base).
+
+Les **mêmes constantes** remplissent les attributs HTML du formulaire, par
+exemple `maxlength="<?= Spot::NAME_MAX_LENGTH ?>"`. Les règles sont donc
+écrites une seule fois : le client et le serveur restent toujours d'accord.
+
+#### 6.4 Enregistrement : `SpotsManager::addSpot()`
+
+[`addSpot(Spot $spot)`](src/classes/Spots/SpotsManager.php) suit le modèle
+`addTool()` du cours :
+
+1. `INSERT INTO spots (…) VALUES (:name, :description, …)`, avec une valeur
+   liée par `bindValue()` pour chaque colonne ;
+2. récupération de l'identifiant créé avec `lastInsertId()` ;
+3. une ligne dans `spot_accommodation_types` pour chaque type d'hébergement,
+   et une ligne dans `spot_amenities` pour chaque équipement, grâce à la
+   méthode privée `addLink()`.
+
+Détails :
+
+- `is_free` est envoyé sous la forme `1` ou `0`, car `BOOLEAN` est un nombre
+  dans MariaDB.
+- `getIdFromCode()` fait la conversion inverse de l'étape 5, de code vers
+  identifiant (`'4x4'` → `2`), avec une simple boucle `foreach`.
+- Comme dans `ReferencesManager`, les noms de table et de colonne de
+  `addLink()` sont écrits en dur dans `addSpot()`. Seules les valeurs viennent
+  de l'utilisateur, et elles sont liées.
+
+#### 6.5 Page « Proposer un lieu » : `public/spot-create.php`
+
+Déroulement, quand le formulaire est envoyé (`POST`) :
+
+1. **Lecture** des champs avec la nouvelle fonction `getPostParameter()` de
+   [`functions.php`](src/utils/functions.php). Elle suit le même principe que
+   `getQueryParameter()` : un formulaire modifié qui envoie un tableau
+   (`name[]=…`) ne provoque pas d'erreur PHP.
+2. **Cases à cocher** : la page parcourt seulement les codes connus
+   (`ACCOMMODATION_TYPES`, `AMENITIES`). Un code inventé, comme
+   `accommodation-yacht`, est donc simplement ignoré.
+3. **Validation dans la page** : latitude et longitude numériques
+   (`is_numeric()`), altitude entière si elle est remplie
+   (`filter_var(…, FILTER_VALIDATE_INT)`), prix, canton et accès présents dans
+   leur liste (`array_key_exists()`), au moins un type d'hébergement. Toutes les
+   erreurs sont affichées en même temps.
+4. **Création de l'objet `Spot`** dans un bloc `try … catch`. Le constructeur
+   vérifie le reste (§ 6.3). Le nouveau lieu reçoit toujours le statut
+   `pending` : il n'est pas visible avant d'avoir été validé par un
+   administrateur.
+5. **Enregistrement** avec `addSpot()`, puis **redirection** vers
+   `spot-create.php?success=1`, qui affiche un message de remerciement. Grâce
+   à cette redirection, recharger la page ne renvoie pas le formulaire une
+   seconde fois (pas de doublon).
+
+Choix de sécurité supplémentaires :
+
+- En cas d'erreur de la base (`PDOException`), la page affiche un message
+  général, et non le message technique de MariaDB. Contrairement à l'exemple du
+  cours, cela évite de révéler la structure de la base.
+- Après une erreur, le formulaire est réaffiché avec les valeurs saisies,
+  toutes passées par `htmlspecialchars()`, y compris dans le `<textarea>`. Une
+  valeur comme `"><script>…` reste donc du texte.
+- Les messages d'erreur sont aussi échappés, même s'ils sont écrits par
+  l'application : c'est une habitude sûre.
+
+Le menu ([`header.php`](components/header.php)) contient un nouveau lien
+« Proposer un lieu ».
+
+#### 6.6 Tests effectués
+
+Les envois ont été faits avec `curl`, ce qui **contourne** la validation du
+navigateur : seul le serveur protège.
+
+| Envoi                                                                | Résultat attendu                                  | Obtenu |
+| -------------------------------------------------------------------- | ------------------------------------------------- | ------ |
+| Formulaire valide                                                    | Lieu `pending` en base, liens créés, redirection   | ✅     |
+| Formulaire vide                                                      | 6 erreurs affichées en même temps                  | ✅     |
+| `latitude=46,7`, `longitude=abc`, `altitude=12.5`, `canton=XX`…      | Une erreur par champ                               | ✅     |
+| Nom de 2 caractères                                                  | « au moins 3 caractères »                          | ✅     |
+| Latitude de Paris (48.8566)                                          | « comprise entre 45.8 et 47.9 (Suisse) »           | ✅     |
+| Altitude 9000                                                        | « comprise entre 0 et 4634 mètres »                | ✅     |
+| Tableaux `name[]=x`, `canton[]=VD`                                   | Erreurs de validation, aucune erreur PHP           | ✅     |
+| Code inventé `accommodation-yacht=1`                                 | Ignoré → « au moins un type d'hébergement »        | ✅     |
+| Nom `<script>alert("XSS")</script>`, description `'); DROP TABLE spots; --` | Enregistrés comme du texte ; la table existe toujours | ✅ |
+| Ce lieu publié, puis affiché (fiche, liste, accueil, `<title>`)      | Texte affiché, aucun script exécuté                | ✅     |
+| Réaffichage avec `"><script>` et `</textarea><script>`               | Valeurs échappées dans le formulaire               | ✅     |
+| Pages existantes avec la nouvelle validation de `Spot`               | Les 5 lieux du script sont toujours valides        | ✅     |
+
+Les journaux d'Apache ne contiennent aucun avertissement PHP. Les deux lieux
+de test ont ensuite été supprimés de la base.
+
+#### 6.7 Limites connues
+
+- **Pas encore d'authentification :** la page est accessible à tous, et le
+  lieu est enregistré sans auteur (`user_id` vide). À l'étape « Sessions et
+  authentification », elle sera réservée aux personnes connectées, qui en
+  deviendront l'auteur.
+- **CSRF :** pas de protection pour l'instant, car elle n'est pas enseignée
+  (voir la [question 1](#questions-ouvertes-à-poser-au-professeur)).
+- **Coordonnées en champ texte :** un champ `type="number"` n'accepte les
+  décimales qu'avec l'attribut `step="any"`, qui n'est pas enseigné. La
+  latitude et la longitude sont donc vérifiées seulement côté serveur (voir la
+  [question 5](#questions-ouvertes-à-poser-au-professeur)).
+- **Une erreur de l'objet à la fois :** les erreurs de la page sont toutes
+  affichées ensemble, mais le constructeur de `Spot` s'arrête à la première
+  (comme `Tool`). En pratique, les attributs HTML attrapent déjà ces erreurs
+  dans le navigateur.
+- **Longueurs en octets :** `strlen()` compte une lettre accentuée comme 2.
+  Un nom de 100 caractères avec des accents peut donc passer dans le
+  navigateur, mais être refusé par le serveur. C'est sans danger : la règle
+  serveur est plus stricte.
+- **Pas de transaction :** si l'ajout d'un type échouait après l'ajout du
+  lieu, celui-ci resterait sans type. Les transactions ne sont pas enseignées,
+  et le risque est très faible : les codes sont vérifiés avant l'ajout.
+
 ## Questions ouvertes à poser au professeur
 
 | #   | Question                                                                                                                      | Impact                                                       |
@@ -589,7 +776,8 @@ Les journaux d'Apache ne contiennent aucune erreur ni aucun avertissement PHP.
 | 1   | La protection **CSRF** est promise dans le cahier des charges (§ 7) mais n'est pas enseignée : peut-on l'ajouter ?            | Sinon, retirer la mention du cahier des charges              |
 | 2   | Peut-on utiliser **`JOIN`, `GROUP BY`, `AVG()`** (SQL vu dans un autre cours) ?                                                | Actuellement filtres et moyenne en PHP ; le SQL serait plus efficace |
 | 3   | Peut-on utiliser **`LIMIT`** ?                                                                                                 | Afficher seulement les derniers lieux sur l'accueil          |
-| 4   | Les notions de **ProgServ1** (prérequis : formulaires `GET`, cases à cocher, `round()`…) comptent-elles comme enseignées ?     | Utilisées à l'étape 5 ; sinon, à revoir                      |
+| 4   | ~~Les notions de **ProgServ1** comptent-elles comme enseignées ?~~ **Réponse trouvée** : oui, les contraintes du projet libre demandent explicitement de respecter les acquis de ProgServ1 (validation côté serveur et client, nettoyage des saisies…). | Aucun |
+| 5   | Peut-on utiliser l'attribut HTML **`step="any"`** (non trouvé dans les cours) ?                                                | Les coordonnées GPS pourraient être des champs `type="number"` validés par le navigateur (voir § 6.7) |
 
 ## Utilisation de l'intelligence artificielle
 
@@ -643,3 +831,22 @@ ProgServ2 quelles fonctions et notions étaient enseignées (tableau du § 5.1).
 Il a remplacé celles qui ne l'étaient pas (`JOIN`, `AVG()`, `trim()`,
 `continue`, `<dl>`), puis testé chaque page avec la base de données (tableau du
 § 5.9). J'ai relu le code pour pouvoir l'expliquer et le faire évoluer.
+
+### Étape 6 – Sécurité et formulaire « Proposer un lieu » (02.12.2026)
+
+J'ai utilisé Claude Code (Anthropic) pour auditer le code existant (requêtes et
+affichages), puis pour générer une première version de la page
+`spot-create.php`, de la validation dans le constructeur de `Spot`, de la
+méthode `SpotsManager::addSpot()` et de la fonction `getPostParameter()`.
+
+Ces éléments protègent l'application et ajoutent le premier formulaire qui
+écrit dans la base. Les données sont vérifiées dans le navigateur, dans la
+page, puis dans l'objet `Spot`, et elles sont enregistrées avec des requêtes
+préparées (voir l'[étape 6](#étape-6--sécurité-et-formulaire--proposer-un-lieu--séance-7-02122026)).
+
+Avant la génération, l'outil a vérifié dans les cours ce qui était enseigné.
+Le code suit la classe `Tool` et la page `create.php` du chapitre 4. Il
+n'utilise pas `trim()`, `mb_strlen()`, `step="any"` ni les transactions, qu'on
+ne trouve pas dans les cours. Il a ensuite testé le formulaire avec des données
+invalides et malveillantes (tableau du § 6.6). J'ai relu le code pour pouvoir
+l'expliquer et le faire évoluer.
