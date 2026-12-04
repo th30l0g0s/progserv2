@@ -16,3 +16,5 @@ Thumbs.db
 ## Projet
 # Configuration locale (identifiants de la base de données) : ne jamais versionner
 config/database.ini
+# Copie locale de la configuration de production (Infomaniak)
+config/database.ini.infomaniak

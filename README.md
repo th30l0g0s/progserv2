@@ -20,6 +20,7 @@ Il est mis à jour à la fin de chaque étape.
 - [Documents du projet](#documents-du-projet)
 - [Règle du projet : uniquement ce qui est enseigné](#règle-du-projet--uniquement-ce-qui-est-enseigné)
 - [Lancer le projet en local](#lancer-le-projet-en-local)
+- [Déploiement (Infomaniak)](#déploiement-infomaniak)
 - [Structure du projet](#structure-du-projet)
 - [Fonctionnement d'une page](#fonctionnement-dune-page)
 - [Journal des étapes](#journal-des-étapes)
@@ -91,6 +92,73 @@ cours).
 
    Apache sert la racine du projet ; c'est pour cela que l'adresse contient
    `/public/`. Seul ce dossier contient des pages destinées au navigateur.
+
+## Déploiement (Infomaniak)
+
+**Application en ligne : <https://progserv2.laurenternst.ch>**
+
+Procédure du cours
+[_Déployer un site ou une application web sur Internet_](https://github.com/heig-vd-progserv-course/heig-vd-progserv1-course/tree/main/01-contenus-du-cours/06.02-deployer-un-site-ou-une-application-web-sur-internet)
+(ProgServ1), rappelée au chapitre 4 de ProgServ2.
+
+### Organisation sur le serveur
+
+```text
+/sites/progserv2.laurenternst.ch/
+├── components/
+├── config/
+│   └── database.ini     Créé directement sur le serveur (jamais versionné)
+├── public/              ◄ Répertoire racine du site (seul dossier visible)
+└── src/
+```
+
+Le **répertoire racine** du site est `public/` (Manager Infomaniak → site →
+**Général**). Les dossiers `config/`, `src/` et `components/` ne sont donc pas
+accessibles depuis le navigateur, comme en local.
+
+### Étapes du premier déploiement
+
+1. **Site** : Manager Infomaniak → hébergement → **Ajouter un site** → projet
+   vierge, Apache/PHP, sous-domaine `progserv2` du domaine existant, dernière
+   version de PHP.
+2. **Répertoire racine** : `/sites/progserv2.laurenternst.ch/public`.
+3. **Base de données** : hébergement → **Base de données** → nouvelle base et
+   nouvel utilisateur avec tous les droits. Infomaniak préfixe les noms.
+4. **Schéma et données** : phpMyAdmin d'Infomaniak → base sélectionnée →
+   **Importer** → `src/db/script.sql`.
+5. **Fichiers** : envoi par SFTP (Cyberduck) des dossiers `public/`, `src/`,
+   `components/` et `config/` (sans `database.ini` local) dans
+   `/sites/progserv2.laurenternst.ch/`. Identifiants : hébergement → **FTP / SSH**.
+6. **Configuration** : sur le serveur, copie de `config/database.ini.example`
+   en `config/database.ini`, avec les informations de la base Infomaniak (hôte
+   `….myd.infomaniak.com`, port 3306, nom de la base, utilisateur, mot de
+   passe **entre guillemets doubles**). Ces valeurs ne figurent pas dans le
+   dépôt.
+7. **Erreurs PHP masquées** : site → **PHP / Apache** → `display_errors`
+   désactivé. Un message d'erreur affiché en ligne révèle les chemins du
+   serveur.
+8. **Tests** : voir le tableau ci-dessous.
+
+### Mettre à jour le site
+
+Après la fusion d'une PR dans `main` : `git switch main && git pull`, puis
+renvoyer par SFTP les dossiers modifiés (`public/`, `src/`, `components/`).
+**Ne pas écraser `config/database.ini`** sur le serveur. Si `script.sql` a
+changé, le réimporter dans phpMyAdmin (il supprime et recrée les tables : les
+données saisies en ligne sont perdues).
+
+### Tests en ligne
+
+| Test | Résultat |
+| --- | --- |
+| Accueil : lieux publiés lus dans la base Infomaniak | ✅ 3 lieux |
+| Recherche avec filtres (`?canton=VS&price=free`) | ✅ 1 lieu (Lac de Tseuzier) |
+| Fiche d'un lieu avec avis et note moyenne (`?id=1`) | ✅ 4,5 / 5, 2 avis |
+| Lieu en attente (`?id=4`) | ✅ Non affiché (erreur 404) |
+| Proposer un lieu (écriture dans la base) | ⏳ |
+| Changement de langue FR/EN | ⏳ |
+| `config/database.ini` inaccessible depuis le navigateur | ✅ Fichier non servi (hors du répertoire racine) |
+| Aucune erreur PHP affichée | ✅ |
 
 ## Structure du projet
 
