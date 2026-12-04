@@ -2,10 +2,22 @@
 require __DIR__ . '/../src/utils/autoloader.php';
 require_once __DIR__ . '/../src/utils/functions.php';
 require_once __DIR__ . '/../src/utils/constants.php';
+require_once __DIR__ . '/../src/i18n/i18n.php';
 
 use References\ReferencesManager;
 use Spots\Spot;
 use Spots\SpotsManager;
+
+// Langue : traitement du formulaire de langue (avant tout affichage),
+// puis chargement des traductions.
+// handleLanguageForm() s'arrête (exit) si c'est le formulaire de langue qui a
+// été envoyé : le formulaire du lieu ci-dessous n'est donc pas traité.
+handleLanguageForm();
+$language = getLanguage();
+$translations = loadTranslation($language);
+
+// Messages d'erreur dans la langue choisie
+$errorMessages = $translations['spot_form']['errors'];
 
 // Création des instances des managers
 $spotsManager = new SpotsManager();
@@ -45,52 +57,64 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     // Une case à cocher par type et par équipement (ex. : accommodation-tent).
     // Seuls les codes connus sont parcourus : un code inventé est ignoré.
-    foreach (ACCOMMODATION_TYPES as $code => $label) {
+    foreach (ACCOMMODATION_TYPE_CODES as $code) {
         if (getPostParameter('accommodation-' . $code) !== '') {
             $selectedAccommodationTypes[] = $code;
         }
     }
 
-    foreach (AMENITIES as $code => $label) {
+    foreach (AMENITY_CODES as $code) {
         if (getPostParameter('amenity-' . $code) !== '') {
             $selectedAmenities[] = $code;
         }
     }
 
-    // 1. Validation des champs qui dépendent de listes ou d'un format.
+    // 1. Validation de tous les champs, avec des messages traduits.
     // On ne fait jamais confiance aux données reçues : la validation côté
     // client (attributs HTML) peut être contournée.
-    if (empty($latitude) || !is_numeric($latitude)) {
-        $errors[] = "La latitude doit être un nombre (ex. : 46.5197, avec un point).";
+    // Les limites sont les constantes de la classe Spot : une seule source.
+    if (strlen($name) < Spot::NAME_MIN_LENGTH || strlen($name) > Spot::NAME_MAX_LENGTH) {
+        $errors[] = $errorMessages['name_length'] . ' ' . Spot::NAME_MIN_LENGTH . ' ' . $errorMessages['and'] . ' ' . Spot::NAME_MAX_LENGTH . ' ' . $errorMessages['characters'] . '.';
     }
 
-    if (empty($longitude) || !is_numeric($longitude)) {
-        $errors[] = "La longitude doit être un nombre (ex. : 6.6323, avec un point).";
+    if (strlen($description) < Spot::DESCRIPTION_MIN_LENGTH || strlen($description) > Spot::DESCRIPTION_MAX_LENGTH) {
+        $errors[] = $errorMessages['description_length'] . ' ' . Spot::DESCRIPTION_MIN_LENGTH . ' ' . $errorMessages['and'] . ' ' . Spot::DESCRIPTION_MAX_LENGTH . ' ' . $errorMessages['characters'] . '.';
     }
 
-    // L'altitude est facultative, mais doit être un nombre entier si elle est remplie
-    if ($altitude !== '' && filter_var($altitude, FILTER_VALIDATE_INT) === false) {
-        $errors[] = "L'altitude doit être un nombre entier de mètres.";
+    if (!is_numeric($latitude) || $latitude < Spot::LATITUDE_MIN || $latitude > Spot::LATITUDE_MAX) {
+        $errors[] = $errorMessages['latitude'] . ' ' . Spot::LATITUDE_MIN . ' ' . $errorMessages['and'] . ' ' . Spot::LATITUDE_MAX . '.';
     }
 
-    if (!array_key_exists($price, PRICE_FILTERS)) {
-        $errors[] = "Indiquez si le lieu est gratuit ou payant.";
+    if (!is_numeric($longitude) || $longitude < Spot::LONGITUDE_MIN || $longitude > Spot::LONGITUDE_MAX) {
+        $errors[] = $errorMessages['longitude'] . ' ' . Spot::LONGITUDE_MIN . ' ' . $errorMessages['and'] . ' ' . Spot::LONGITUDE_MAX . '.';
+    }
+
+    // L'altitude est facultative, mais doit être un nombre entier valide si elle est remplie
+    if ($altitude !== '') {
+        if (filter_var($altitude, FILTER_VALIDATE_INT) === false || $altitude < Spot::ALTITUDE_MIN || $altitude > Spot::ALTITUDE_MAX) {
+            $errors[] = $errorMessages['altitude'] . ' ' . Spot::ALTITUDE_MIN . ' ' . $errorMessages['and'] . ' ' . Spot::ALTITUDE_MAX . '.';
+        }
+    }
+
+    if (!in_array($price, PRICE_CODES)) {
+        $errors[] = $errorMessages['price'];
     }
 
     if (!array_key_exists($cantonCode, $cantons)) {
-        $errors[] = "Le canton est requis.";
+        $errors[] = $errorMessages['canton'];
     }
 
     if (!array_key_exists($accessTypeId, $accessTypeCodes)) {
-        $errors[] = "Le type d'accès est requis.";
+        $errors[] = $errorMessages['access'];
     }
 
     if (empty($selectedAccommodationTypes)) {
-        $errors[] = "Choisissez au moins un type d'hébergement.";
+        $errors[] = $errorMessages['accommodation_types'];
     }
 
-    // 2. Création de l'objet Spot : son constructeur vérifie le nom, la
-    // description, les coordonnées et l'altitude (exception si invalide).
+    // 2. Création de l'objet Spot. Son constructeur vérifie à nouveau les
+    // valeurs (sécurité supplémentaire) ; ses messages ne sont pas traduits,
+    // un message général traduit est donc affiché s'il refuse une valeur.
     if (empty($errors)) {
         try {
             $spot = new Spot(
@@ -111,7 +135,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $spot->setAccommodationTypes($selectedAccommodationTypes);
             $spot->setAmenities($selectedAmenities);
         } catch (InvalidArgumentException $e) {
-            $errors[] = $e->getMessage();
+            $errors[] = $errorMessages['invalid'];
         }
     }
 
@@ -126,7 +150,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         } catch (PDOException $e) {
             // Le message technique de la base n'est pas affiché : il pourrait
             // révéler des informations sur sa structure.
-            $errors[] = "Une erreur est survenue lors de l'enregistrement du lieu. Veuillez réessayer.";
+            $errors[] = $errorMessages['save'];
         }
     }
 }
@@ -136,28 +160,29 @@ $success = getQueryParameter('success') === '1';
 ?>
 
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= htmlspecialchars($language) ?>">
 
 <?php render('head', [
-    'title' => "Proposer un lieu | site4night",
-    'description' => "site4night - Proposer un nouveau lieu où passer la nuit",
+    'translations' => $translations,
+    'title' => $translations['spot_form']['title'] . " | site4night",
+    'description' => "site4night - " . $translations['spot_form']['description'],
 ]); ?>
 
 <body>
-    <?php render('header'); ?>
+    <?php render('header', ['translations' => $translations, 'language' => $language]); ?>
 
     <main>
-        <h1>Proposer un lieu</h1>
+        <h1><?= htmlspecialchars($translations['spot_form']['heading']) ?></h1>
 
         <?php if ($success) { ?>
             <p class="message success">
-                Merci ! Votre lieu a été enregistré. Il sera visible après sa validation par un administrateur.
+                <?= htmlspecialchars($translations['spot_form']['success']) ?>
             </p>
         <?php } ?>
 
         <?php if (!empty($errors)) { ?>
             <div class="message error">
-                <p>Le formulaire contient des erreurs :</p>
+                <p><?= htmlspecialchars($translations['spot_form']['errors_intro']) ?></p>
                 <ul>
                     <?php foreach ($errors as $error) { ?>
                         <li><?= htmlspecialchars($error) ?></li>
@@ -167,7 +192,7 @@ $success = getQueryParameter('success') === '1';
         <?php } ?>
 
         <form class="spot-form" action="spot-create.php" method="POST">
-            <label for="name">Nom du lieu</label>
+            <label for="name"><?= htmlspecialchars($translations['spot_form']['name']) ?></label>
             <input
                 type="text"
                 id="name"
@@ -177,7 +202,7 @@ $success = getQueryParameter('success') === '1';
                 maxlength="<?= Spot::NAME_MAX_LENGTH ?>"
                 required>
 
-            <label for="description">Description</label>
+            <label for="description"><?= htmlspecialchars($translations['spot_form']['description_field']) ?></label>
             <textarea
                 id="description"
                 name="description"
@@ -188,7 +213,7 @@ $success = getQueryParameter('success') === '1';
 
             <div class="row">
                 <div>
-                    <label for="latitude">Latitude</label>
+                    <label for="latitude"><?= htmlspecialchars($translations['spot_form']['latitude']) ?></label>
                     <input
                         type="text"
                         id="latitude"
@@ -198,7 +223,7 @@ $success = getQueryParameter('success') === '1';
                         required>
                 </div>
                 <div>
-                    <label for="longitude">Longitude</label>
+                    <label for="longitude"><?= htmlspecialchars($translations['spot_form']['longitude']) ?></label>
                     <input
                         type="text"
                         id="longitude"
@@ -208,7 +233,7 @@ $success = getQueryParameter('success') === '1';
                         required>
                 </div>
                 <div>
-                    <label for="altitude">Altitude en mètres (facultatif)</label>
+                    <label for="altitude"><?= htmlspecialchars($translations['spot_form']['altitude']) ?></label>
                     <input
                         type="number"
                         id="altitude"
@@ -221,65 +246,64 @@ $success = getQueryParameter('success') === '1';
 
             <div class="row">
                 <div>
-                    <label for="canton">Canton</label>
+                    <label for="canton"><?= htmlspecialchars($translations['spot_form']['canton']) ?></label>
                     <select id="canton" name="canton" required>
-                        <option value="">Choisir un canton</option>
+                        <option value=""><?= htmlspecialchars($translations['spot_form']['choose_canton']) ?></option>
                         <?php foreach ($cantons as $code => $cantonName) { ?>
                             <option value="<?= htmlspecialchars($code) ?>" <?php if ($cantonCode === $code) echo "selected"; ?>><?= htmlspecialchars($cantonName) ?></option>
                         <?php } ?>
                     </select>
                 </div>
                 <div>
-                    <label for="access-type">Accès</label>
+                    <label for="access-type"><?= htmlspecialchars($translations['spot_form']['access']) ?></label>
                     <select id="access-type" name="access-type" required>
-                        <option value="">Choisir un accès</option>
+                        <option value=""><?= htmlspecialchars($translations['spot_form']['choose_access']) ?></option>
                         <?php foreach ($accessTypeCodes as $id => $code) { ?>
-                            <option value="<?= htmlspecialchars($id) ?>" <?php if ($accessTypeId === (string) $id) echo "selected"; ?>><?= htmlspecialchars(ACCESS_TYPES[$code]) ?></option>
+                            <option value="<?= htmlspecialchars($id) ?>" <?php if ($accessTypeId === (string) $id) echo "selected"; ?>><?= htmlspecialchars($translations['access_types'][$code]) ?></option>
                         <?php } ?>
                     </select>
                 </div>
             </div>
 
             <fieldset>
-                <legend>Prix</legend>
-                <?php foreach (PRICE_FILTERS as $code => $label) { ?>
+                <legend><?= htmlspecialchars($translations['spot_form']['price']) ?></legend>
+                <?php foreach (PRICE_CODES as $code) { ?>
                     <label>
                         <input type="radio" name="price" value="<?= htmlspecialchars($code) ?>" required <?php if ($price === $code) echo "checked"; ?>>
-                        <?= htmlspecialchars($label) ?>
+                        <?= htmlspecialchars($translations['prices'][$code]) ?>
                     </label>
                 <?php } ?>
             </fieldset>
 
             <fieldset>
-                <legend>Types d'hébergement (au moins un)</legend>
-                <?php foreach (ACCOMMODATION_TYPES as $code => $label) { ?>
+                <legend><?= htmlspecialchars($translations['spot_form']['accommodation_types']) ?></legend>
+                <?php foreach (ACCOMMODATION_TYPE_CODES as $code) { ?>
                     <label>
                         <input type="checkbox" name="accommodation-<?= htmlspecialchars($code) ?>" value="1" <?php if (in_array($code, $selectedAccommodationTypes)) echo "checked"; ?>>
-                        <?= htmlspecialchars($label) ?>
+                        <?= htmlspecialchars($translations['accommodation_types'][$code]) ?>
                     </label>
                 <?php } ?>
             </fieldset>
 
             <fieldset>
-                <legend>Équipements</legend>
-                <?php foreach (AMENITIES as $code => $label) { ?>
+                <legend><?= htmlspecialchars($translations['spot_form']['amenities']) ?></legend>
+                <?php foreach (AMENITY_CODES as $code) { ?>
                     <label>
                         <input type="checkbox" name="amenity-<?= htmlspecialchars($code) ?>" value="1" <?php if (in_array($code, $selectedAmenities)) echo "checked"; ?>>
-                        <?= htmlspecialchars($label) ?>
+                        <?= htmlspecialchars($translations['amenities'][$code]) ?>
                     </label>
                 <?php } ?>
             </fieldset>
 
             <p class="warning">
-                Vérifiez qu'il est permis de passer la nuit à cet endroit. Le lieu sera
-                publié seulement après sa validation par un administrateur.
+                <?= htmlspecialchars($translations['spot_form']['warning']) ?>
             </p>
 
-            <button class="button" type="submit">Proposer ce lieu</button>
+            <button class="button" type="submit"><?= htmlspecialchars($translations['spot_form']['submit']) ?></button>
         </form>
     </main>
 
-    <?php render('footer'); ?>
+    <?php render('footer', ['translations' => $translations]); ?>
 </body>
 
 </html>

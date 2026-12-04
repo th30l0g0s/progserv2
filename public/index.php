@@ -2,8 +2,15 @@
 require __DIR__ . '/../src/utils/autoloader.php';
 require_once __DIR__ . '/../src/utils/functions.php';
 require_once __DIR__ . '/../src/utils/constants.php';
+require_once __DIR__ . '/../src/i18n/i18n.php';
 
 use Spots\SpotsManager;
+
+// Langue : traitement du formulaire de langue (avant tout affichage),
+// puis chargement des traductions
+handleLanguageForm();
+$language = getLanguage();
+$translations = loadTranslation($language);
 
 // Création d'une instance de SpotsManager
 $spotsManager = new SpotsManager();
@@ -13,44 +20,42 @@ $spots = $spotsManager->getPublishedSpots();
 ?>
 
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= htmlspecialchars($language) ?>">
 
 <?php render('head', [
-    'title' => "Page d'accueil | site4night",
-    'description' => "site4night - Trouvez et partagez des lieux où passer la nuit en tente, 4x4 ou camping-car en Suisse",
+    'translations' => $translations,
+    'title' => $translations['home']['title'] . " | site4night",
+    'description' => "site4night - " . $translations['home']['description'],
 ]); ?>
 
 <body>
-    <?php render('header'); ?>
+    <?php render('header', ['translations' => $translations, 'language' => $language]); ?>
 
     <main>
         <section class="hero">
-            <h1>Où passer la nuit ce soir ?</h1>
+            <h1><?= htmlspecialchars($translations['home']['heading']) ?></h1>
 
-            <p>
-                Une communauté de voyageurs référence, recherche et évalue des lieux
-                pour dormir en tente, en 4x4 aménagé ou en camping-car.
-            </p>
+            <p><?= htmlspecialchars($translations['home']['intro']) ?></p>
 
-            <p><a class="button" href="./spots.php">Rechercher un lieu</a></p>
+            <p><a class="button" href="./spots.php"><?= htmlspecialchars($translations['home']['search_button']) ?></a></p>
         </section>
 
         <section>
-            <h2>Lieux publiés</h2>
+            <h2><?= htmlspecialchars($translations['home']['published_spots']) ?></h2>
 
             <?php if (empty($spots)) { ?>
-                <p>Aucun lieu publié pour le moment.</p>
+                <p><?= htmlspecialchars($translations['home']['no_spots']) ?></p>
             <?php } else { ?>
                 <div class="spot-grid">
                     <?php foreach ($spots as $spot) { ?>
-                        <?php render('spot-card', ['spot' => $spot]); ?>
+                        <?php render('spot-card', ['spot' => $spot, 'translations' => $translations]); ?>
                     <?php } ?>
                 </div>
             <?php } ?>
         </section>
     </main>
 
-    <?php render('footer'); ?>
+    <?php render('footer', ['translations' => $translations]); ?>
 </body>
 
 </html>
