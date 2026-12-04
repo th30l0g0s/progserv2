@@ -1,8 +1,0 @@
-; Configuration de la base de données
-; Copier ce fichier en « database.ini » (non versionné) et adapter les valeurs.
-; En local (Docker Compose du cours) les valeurs ci-dessous fonctionnent telles quelles.
-host = mariadb
-port = 3306
-database = my_database
-username = username
-password = password
