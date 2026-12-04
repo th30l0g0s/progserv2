@@ -1,35 +1,19 @@
 <?php
-// Libellés affichés pour les codes stockés en base de données
+// Codes autorisés pour les listes fixes
 // (même principe que `constants.php` du cours ProgServ2, chapitre 5).
 //
-// Seul le code (clé) est enregistré en base ; le libellé (valeur) sert à
-// l'affichage. Ces libellés seront remplacés par les fichiers de traduction
-// lors de l'étape multilingue (i18n).
+// Seul le code est enregistré en base de données. Le libellé affiché dépend de
+// la langue : il se trouve dans les fichiers de traduction
+// (src/i18n/translations/fr.php et en.php), sous la même clé.
 
 // Types d'hébergement (table `accommodation_types`)
-const ACCOMMODATION_TYPES = [
-    'tent' => 'Tente',
-    '4x4' => 'Véhicule 4x4',
-    'campervan' => 'Camping-car',
-];
+const ACCOMMODATION_TYPE_CODES = ['tent', '4x4', 'campervan'];
 
 // Équipements (table `amenities`)
-const AMENITIES = [
-    'water' => 'Eau',
-    'toilets' => 'Toilettes',
-    'fire' => 'Feu autorisé',
-    'electricity' => 'Électricité',
-];
+const AMENITY_CODES = ['water', 'toilets', 'fire', 'electricity'];
 
-// Types d'accès (table `access_types`)
-const ACCESS_TYPES = [
-    'paved' => 'Route goudronnée',
-    'track' => 'Piste',
-    'trail' => 'Sentier',
-];
+// Filtre de prix (page de recherche et formulaire)
+const PRICE_CODES = ['free', 'paid'];
 
-// Filtre de prix de la page de recherche
-const PRICE_FILTERS = [
-    'free' => 'Gratuit',
-    'paid' => 'Payant',
-];
+// Les types d'accès (paved, track, trail) sont lus dans la base de données
+// avec ReferencesManager::getAccessTypeCodes().

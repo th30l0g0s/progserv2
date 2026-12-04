@@ -1,7 +1,6 @@
 <?php
 // Carte résumant un lieu.
-// Variable reçue : $spot (objet Spots\Spot)
-// Nécessite src/utils/constants.php (libellés des types d'hébergement)
+// Variables reçues : $spot (objet Spots\Spot), $translations
 
 // Indique à l'éditeur (Intelephense) le type de $spot, fourni par render()
 /** @var \Spots\Spot $spot */
@@ -18,12 +17,12 @@
             · <?= htmlspecialchars($spot->getAltitude()) ?> m
         <?php } ?>
 
-        · <?php if ($spot->isFree()) { ?>Gratuit<?php } else { ?>Payant<?php } ?>
+        · <?php if ($spot->isFree()) { ?><?= htmlspecialchars($translations['prices']['free']) ?><?php } else { ?><?= htmlspecialchars($translations['prices']['paid']) ?><?php } ?>
     </p>
 
     <p>
         <?php foreach ($spot->getAccommodationTypes() as $code) { ?>
-            <span class="badge"><?= htmlspecialchars(ACCOMMODATION_TYPES[$code]) ?></span>
+            <span class="badge"><?= htmlspecialchars($translations['accommodation_types'][$code]) ?></span>
         <?php } ?>
     </p>
 </article>
