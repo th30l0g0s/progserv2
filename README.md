@@ -131,9 +131,12 @@ progserv2/
 │   │       ├── UsersManager.php
 │   │       └── UsersManagerInterface.php
 │   ├── db/script.sql         Création de la base + données de test
+│   ├── i18n/                 Multilingue (chapitre 7)
+│   │   ├── i18n.php          Langue du cookie, chargement des traductions, formulaire de langue
+│   │   └── translations/     fr.php, en.php : un tableau de textes par langue
 │   └── utils/
 │       ├── autoloader.php    Chargement automatique des classes
-│       ├── constants.php     Libellés affichés (types, équipements, accès, prix)
+│       ├── constants.php     Codes autorisés (types, équipements, prix)
 │       └── functions.php     render(), getQueryParameter() et getPostParameter()
 ├── cahier_charges.md
 ├── compose.yaml              Services Docker du cours
@@ -769,6 +772,96 @@ de test ont ensuite été supprimés de la base.
   lieu, celui-ci resterait sans type. Les transactions ne sont pas enseignées,
   et le risque est très faible : les codes sont vérifiés avant l'ajout.
 
+### Étape 7 – Multilingue français / anglais (séance 8, 04.12.2026)
+
+**Objectif :** traduire toute l'interface en français et en anglais (critère 7
+de la grille : « gestion multilingue sur toutes les pages » ; § 4.6 du cahier
+des charges). Chapitre 7 du cours : cookies et fichiers de traduction. Branche
+Git : `feature/i18n`.
+
+#### 7.1 Principe
+
+```text
+Navigateur ──► public/spots.php
+                 │
+                 ├─ handleLanguageForm()   → si le formulaire de langue est envoyé :
+                 │                            setcookie('language', 'en') puis redirection
+                 │                            vers la même page (paramètres conservés)
+                 ├─ getLanguage()          → lit le cookie, n'accepte que 'fr' ou 'en'
+                 ├─ loadTranslation('en')  → require src/i18n/translations/en.php
+                 │                            → tableau $translations
+                 └─ HTML : <html lang="en">, textes $translations['search'][...],
+                           render('header', ['translations' => …, 'language' => …])
+```
+
+- **Fichiers de traduction** : un fichier par langue qui renvoie un tableau
+  (`return [...]`), comme l'exemple 07 du cours. Les textes sont rangés par
+  page (`home`, `search`, `spot`, `spot_form`) et par composant (`header`,
+  `footer`).
+- **Cookie `language`**, valable 30 jours, chemin `/` (tout le site).
+- **Sélecteur de langue** dans l'en-tête, donc sur toutes les pages. Le
+  formulaire n'a pas d'attribut `action` : il est envoyé à la page courante,
+  avec ses paramètres (filtres de recherche, `?id=3`).
+- **Codes de la base** (types d'hébergement, équipements, accès, prix) : seul le
+  code est stocké. `constants.php` ne contient plus que la liste des codes
+  autorisés ; le libellé vient du fichier de traduction, sous la même clé.
+- **Composants** : `render()` ne voit pas les variables de la page. Chaque appel
+  transmet donc `$translations` (et `$language` pour l'en-tête).
+
+#### 7.2 Sécurité
+
+- **Valeur du cookie vérifiée** avec une liste de langues autorisées
+  (`SUPPORTED_LANGUAGES`), comme dans le contenu principal du chapitre. L'exemple
+  07 du cours construit le chemin du fichier directement avec la valeur du
+  cookie : un cookie modifié (`../../config/database`) pourrait alors charger un
+  autre fichier PHP. Ici, `getLanguage()` et `loadTranslation()` refusent toute
+  autre valeur.
+- **Redirection après le changement de langue** : la page de destination est
+  calculée avec `basename($_SERVER['SCRIPT_NAME'])`. Elle reste donc toujours
+  une page de ce site (pas de redirection vers un site externe).
+- Tous les textes traduits sont affichés avec `htmlspecialchars()`.
+
+#### 7.3 Messages d'erreur du formulaire « Proposer un lieu »
+
+Les messages des exceptions de `Spot` sont en français. Pour afficher des
+erreurs traduites, la page vérifie désormais **tous** les champs elle-même,
+avec les constantes de `Spot` (une seule source pour les limites). Le
+constructeur de `Spot` reste une sécurité supplémentaire ; s'il refuse une
+valeur, un message général traduit est affiché.
+
+Effet secondaire positif : toutes les erreurs sont affichées en même temps
+(limite « une erreur de l'objet à la fois » de l'étape 6 corrigée).
+
+Les nombres sont ajoutés par concaténation (ex. : `'… entre' . ' 3 ' . 'et' .
+' 100 ' . 'caractères.'`), sans `sprintf()`, qui n'est pas vu dans le cours.
+
+#### 7.4 Tests
+
+| Test | Résultat attendu | Résultat |
+| --- | --- | --- |
+| Première visite, sans cookie | Interface en français, `<html lang="fr">` | ✅ |
+| Choix « English » depuis `spots.php?canton=VD&price=free` | Cookie `language=en` (30 jours), retour sur la même URL | ✅ |
+| Les 4 pages + lieu introuvable en anglais | Titres, menus, libellés, pied de page en anglais | ✅ |
+| Fiche d'un lieu en anglais | Types, équipements, accès traduits | ✅ |
+| Formulaire invalide en anglais | 9 messages d'erreur en anglais, avec les limites | ✅ |
+| Création d'un lieu en anglais | Redirection et message de confirmation en anglais | ✅ |
+| Cookie modifié `language=../../config/database` | Ignoré : interface en français | ✅ |
+| Langue inconnue envoyée (`language=de`) | Cookie non modifié, redirection | ✅ |
+| Retour au français | Interface en français | ✅ |
+
+Aucun avertissement PHP. Le lieu de test a ensuite été supprimé de la base.
+
+#### 7.5 Limites connues
+
+- **Noms des cantons** : ils viennent de la table `cantons` et restent en
+  français (ex. : « Genève »). Les traduire demanderait une colonne par langue
+  ou une liste des 26 noms dans chaque fichier de traduction.
+- **Contenu des utilisateurs** (nom, description, avis) : non traduit, comme
+  prévu par le cahier des charges.
+- **Langue du profil** : sera ajoutée à l'étape d'authentification, si elle
+  reste dans le cahier des charges (voir la proposition de réduction du
+  04.12.2026).
+
 ## Questions ouvertes à poser au professeur
 
 | #   | Question                                                                                                                      | Impact                                                       |
@@ -778,6 +871,7 @@ de test ont ensuite été supprimés de la base.
 | 3   | Peut-on utiliser **`LIMIT`** ?                                                                                                 | Afficher seulement les derniers lieux sur l'accueil          |
 | 4   | ~~Les notions de **ProgServ1** comptent-elles comme enseignées ?~~ **Réponse trouvée** : oui, les contraintes du projet libre demandent explicitement de respecter les acquis de ProgServ1 (validation côté serveur et client, nettoyage des saisies…). | Aucun |
 | 5   | Peut-on utiliser l'attribut HTML **`step="any"`** (non trouvé dans les cours) ?                                                | Les coordonnées GPS pourraient être des champs `type="number"` validés par le navigateur (voir § 6.7) |
+| 6   | Peut-on utiliser **`basename($_SERVER['SCRIPT_NAME'])`** et **`$_SERVER['QUERY_STRING']`** pour revenir sur la page courante après le choix de la langue ? | Sinon, rediriger toujours vers `index.php` (comme l'exemple du cours) : la personne perd la page et ses filtres |
 
 ## Utilisation de l'intelligence artificielle
 
@@ -850,3 +944,22 @@ n'utilise pas `trim()`, `mb_strlen()`, `step="any"` ni les transactions, qu'on
 ne trouve pas dans les cours. Il a ensuite testé le formulaire avec des données
 invalides et malveillantes (tableau du § 6.6). J'ai relu le code pour pouvoir
 l'expliquer et le faire évoluer.
+
+### Étape 7 – Multilingue français / anglais (04.12.2026)
+
+J'ai utilisé Claude Code (Anthropic) pour générer une première version de
+`src/i18n/i18n.php`, des fichiers de traduction `fr.php` et `en.php`, et pour
+remplacer les textes en dur des pages et des composants par les traductions.
+
+Ces éléments répondent au critère « gestion multilingue sur toutes les pages »
+(voir l'[étape 7](#étape-7--multilingue-français--anglais-séance-8-04122026)).
+Ils suivent l'exemple 07 du chapitre 7 (un fichier de traduction par langue,
+cookie, formulaire POST puis redirection) et la vérification de la langue du
+contenu principal du chapitre.
+
+Avant la génération, l'outil a lu le chapitre 7 et repéré une faiblesse de
+l'exemple (chemin du fichier construit avec le cookie), corrigée ici par une
+liste de langues autorisées. Les notions non trouvées dans le cours sont
+signalées (question 6). Il a ensuite testé les pages dans les deux langues,
+avec un cookie falsifié et une langue inconnue (tableau du § 7.4). J'ai relu le
+code pour pouvoir l'expliquer et le faire évoluer.
