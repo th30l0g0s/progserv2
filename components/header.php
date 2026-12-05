@@ -1,6 +1,9 @@
 <?php
 // Variables reçues : $translations, $language (langue courante)
 //
+// Les liens dépendent de la session : `$_SESSION` est une superglobale,
+// disponible aussi dans ce composant (voir src/utils/auth.php).
+//
 // Le formulaire de langue n'a pas d'attribut `action` : il est donc envoyé à
 // la page courante, avec les paramètres de son URL. Il est traité par
 // handleLanguageForm() (src/i18n/i18n.php) en haut de chaque page.
@@ -13,9 +16,21 @@
         <ul>
             <li><a href="./index.php"><?= htmlspecialchars($translations['header']['home']) ?></a></li>
             <li><a href="./spots.php"><?= htmlspecialchars($translations['header']['spots']) ?></a></li>
-            <li><a href="./spot-create.php"><?= htmlspecialchars($translations['header']['create_spot']) ?></a></li>
-            <li><a href="./login.php"><?= htmlspecialchars($translations['header']['login']) ?></a></li>
-            <li><a class="button" href="./register.php"><?= htmlspecialchars($translations['header']['register']) ?></a></li>
+
+            <?php if (isLoggedIn()) { ?>
+                <li><a href="./spot-create.php"><?= htmlspecialchars($translations['header']['create_spot']) ?></a></li>
+
+                <?php if (isAdmin()) { ?>
+                    <li><a href="./admin-spots.php"><?= htmlspecialchars($translations['header']['moderation']) ?></a></li>
+                <?php } ?>
+
+                <li><span class="current-user"><?= htmlspecialchars($_SESSION['username']) ?></span></li>
+                <li><a class="button" href="./logout.php"><?= htmlspecialchars($translations['header']['logout']) ?></a></li>
+            <?php } else { ?>
+                <li><a href="./login.php"><?= htmlspecialchars($translations['header']['login']) ?></a></li>
+                <li><a class="button" href="./register.php"><?= htmlspecialchars($translations['header']['register']) ?></a></li>
+            <?php } ?>
+
             <li>
                 <form class="language-form" method="POST">
                     <label for="language"><?= htmlspecialchars($translations['header']['language']) ?></label>

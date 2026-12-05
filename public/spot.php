@@ -2,6 +2,7 @@
 require __DIR__ . '/../src/utils/autoloader.php';
 require_once __DIR__ . '/../src/utils/functions.php';
 require_once __DIR__ . '/../src/utils/constants.php';
+require_once __DIR__ . '/../src/utils/auth.php';
 require_once __DIR__ . '/../src/i18n/i18n.php';
 
 use References\ReferencesManager;
@@ -10,6 +11,9 @@ use Reviews\ReviewsManager;
 use Spots\Spot;
 use Spots\SpotsManager;
 use Users\UsersManager;
+
+// Démarre la session (toutes les pages : l'en-tête affiche la personne connectée)
+session_start();
 
 // Langue : traitement du formulaire de langue (avant tout affichage),
 // puis chargement des traductions
@@ -39,7 +43,7 @@ if ($spotId !== false) {
 }
 
 // Un lieu inexistant, en attente ou refusé n'est pas visible publiquement.
-// (L'auteur et l'administrateur pourront le voir après l'étape d'authentification.)
+// (Les administrateurs voient les lieux en attente dans admin-spots.php.)
 if ($spot === null || $spot->getStatus() !== Spot::STATUS_PUBLISHED) {
     // Code HTTP 404 : « page introuvable »
     http_response_code(404);

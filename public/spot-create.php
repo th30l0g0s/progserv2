@@ -2,11 +2,15 @@
 require __DIR__ . '/../src/utils/autoloader.php';
 require_once __DIR__ . '/../src/utils/functions.php';
 require_once __DIR__ . '/../src/utils/constants.php';
+require_once __DIR__ . '/../src/utils/auth.php';
 require_once __DIR__ . '/../src/i18n/i18n.php';
 
 use References\ReferencesManager;
 use Spots\Spot;
 use Spots\SpotsManager;
+
+// Démarre la session (toutes les pages : l'en-tête affiche la personne connectée)
+session_start();
 
 // Langue : traitement du formulaire de langue (avant tout affichage),
 // puis chargement des traductions.
@@ -15,6 +19,9 @@ use Spots\SpotsManager;
 handleLanguageForm();
 $language = getLanguage();
 $translations = loadTranslation($language);
+
+// Page réservée aux personnes connectées (sinon : page de connexion)
+requireLogin();
 
 // Messages d'erreur dans la langue choisie
 $errorMessages = $translations['spot_form']['errors'];
@@ -129,7 +136,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 (int) $accessTypeId,
                 Spot::STATUS_PENDING, // un nouveau lieu attend la validation d'un administrateur
                 null,
-                null // auteur : sera l'utilisateur connecté (étape authentification)
+                $_SESSION['user_id'] // auteur : la personne connectée
             );
 
             $spot->setAccommodationTypes($selectedAccommodationTypes);
