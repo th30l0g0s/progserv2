@@ -2,9 +2,13 @@
 require __DIR__ . '/../src/utils/autoloader.php';
 require_once __DIR__ . '/../src/utils/functions.php';
 require_once __DIR__ . '/../src/utils/constants.php';
+require_once __DIR__ . '/../src/utils/auth.php';
 require_once __DIR__ . '/../src/i18n/i18n.php';
 
 use Spots\SpotsManager;
+
+// Démarre la session (toutes les pages : l'en-tête affiche la personne connectée)
+session_start();
 
 // Langue : traitement du formulaire de langue (avant tout affichage),
 // puis chargement des traductions

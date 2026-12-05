@@ -129,6 +129,47 @@ class SpotsManager implements SpotsManagerInterface {
     }
 
     /**
+     * Lieux en attente de validation, les plus anciens d'abord
+     * (page de modération réservée aux administrateurs).
+     */
+    public function getPendingSpots(): array {
+        $sql = "SELECT * FROM spots WHERE status = :status ORDER BY created_at ASC";
+
+        $stmt = $this->database->getPdo()->prepare($sql);
+        $stmt->bindValue(':status', Spot::STATUS_PENDING);
+        $stmt->execute();
+
+        $spots = $stmt->fetchAll();
+
+        return array_map(function ($spotData) {
+            return $this->createSpot($spotData);
+        }, $spots);
+    }
+
+    // Publie un lieu en attente (le motif de refus éventuel est effacé)
+    public function publishSpot(int $id): void {
+        $sql = "UPDATE spots SET status = :status, refusal_reason = NULL WHERE id = :id AND status = :pending";
+
+        $stmt = $this->database->getPdo()->prepare($sql);
+        $stmt->bindValue(':status', Spot::STATUS_PUBLISHED);
+        $stmt->bindValue(':id', $id);
+        $stmt->bindValue(':pending', Spot::STATUS_PENDING);
+        $stmt->execute();
+    }
+
+    // Refuse un lieu en attente, avec un motif (obligatoire, contrainte CHECK)
+    public function refuseSpot(int $id, string $reason): void {
+        $sql = "UPDATE spots SET status = :status, refusal_reason = :reason WHERE id = :id AND status = :pending";
+
+        $stmt = $this->database->getPdo()->prepare($sql);
+        $stmt->bindValue(':status', Spot::STATUS_REFUSED);
+        $stmt->bindValue(':reason', $reason);
+        $stmt->bindValue(':id', $id);
+        $stmt->bindValue(':pending', Spot::STATUS_PENDING);
+        $stmt->execute();
+    }
+
+    /**
      * Ajoute un lieu, avec ses types d'hébergement et ses équipements.
      * Renvoie l'identifiant du nouveau lieu.
      *

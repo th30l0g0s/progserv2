@@ -25,6 +25,9 @@ class Spot {
     const ALTITUDE_MIN = 0;
     const ALTITUDE_MAX = 4634;
 
+    // Motif de refus (colonne VARCHAR(500))
+    const REFUSAL_REASON_MAX_LENGTH = 500;
+
     // Propriétés privées pour assurer l'encapsulation
     private ?int $id;
     private string $name;

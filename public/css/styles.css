@@ -238,6 +238,8 @@ main {
 
 .spot-form input[type="text"],
 .spot-form input[type="number"],
+.spot-form input[type="email"],
+.spot-form input[type="password"],
 .spot-form textarea,
 .spot-form select {
     width: 100%;
@@ -303,4 +305,19 @@ main {
 .language-form button {
     font: inherit;
     padding: 0.25rem 0.5rem;
+}
+
+/* Formulaires de connexion et d'inscription */
+.auth-form {
+    max-width: 28rem;
+}
+
+/* En-tête : nom de la personne connectée */
+.current-user {
+    font-weight: 600;
+}
+
+/* Modération des lieux */
+.moderation-form {
+    margin-top: 0.75rem;
 }

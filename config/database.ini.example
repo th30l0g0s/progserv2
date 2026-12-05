@@ -1,0 +1,10 @@
+; Configuration de la base de données
+; Copier ce fichier en « database.ini » (non versionné) et adapter les valeurs.
+; En local (Docker Compose du cours) les valeurs ci-dessous fonctionnent telles quelles.
+host = mariadb
+port = 3306
+database = my_database
+username = username
+; Mettre le mot de passe entre guillemets doubles : sans guillemets, des
+; caractères comme ! ne peuvent pas être lus par parse_ini_file().
+password = "password"
