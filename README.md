@@ -155,8 +155,8 @@ données saisies en ligne sont perdues).
 | Recherche avec filtres (`?canton=VS&price=free`) | ✅ 1 lieu (Lac de Tseuzier) |
 | Fiche d'un lieu avec avis et note moyenne (`?id=1`) | ✅ 4,5 / 5, 2 avis |
 | Lieu en attente (`?id=4`) | ✅ Non affiché (erreur 404) |
-| Proposer un lieu (écriture dans la base) | ⏳ |
-| Changement de langue FR/EN | ⏳ |
+| Proposer un lieu (écriture dans la base) | ✅ Message de confirmation, lieu enregistré avec le statut `pending` |
+| Changement de langue FR/EN | ✅ Interface en anglais puis retour en français |
 | `config/database.ini` inaccessible depuis le navigateur | ✅ Fichier non servi (hors du répertoire racine) |
 | Aucune erreur PHP affichée | ✅ |
 
