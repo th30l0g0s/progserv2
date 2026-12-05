@@ -139,6 +139,20 @@ accessibles depuis le navigateur, comme en local.
    serveur.
 8. **Tests** : voir le tableau ci-dessous.
 
+### Comptes en production
+
+Les mots de passe des comptes de test (`admin`, `testeur`) figurent dans
+`script.sql`. Après l'import sur Infomaniak, ces comptes sont désactivés et un
+compte personnel reçoit le rôle administrateur (phpMyAdmin → onglet SQL) :
+
+```sql
+UPDATE users SET role = 'admin' WHERE username = '<nom du compte>';
+UPDATE users SET is_active = 0 WHERE username IN ('admin', 'testeur');
+```
+
+Les comptes sont désactivés plutôt que supprimés : supprimer `testeur`
+supprimerait aussi ses avis de démonstration (`ON DELETE CASCADE`).
+
 ### Mettre à jour le site
 
 Après la fusion d'une PR dans `main` : `git switch main && git pull`, puis
@@ -159,6 +173,10 @@ données saisies en ligne sont perdues).
 | Changement de langue FR/EN | ✅ Interface en anglais puis retour en français |
 | `config/database.ini` inaccessible depuis le navigateur | ✅ Fichier non servi (hors du répertoire racine) |
 | Aucune erreur PHP affichée | ✅ |
+| Visiteur sur `spot-create.php` et `admin-spots.php` (05.12.2026) | ✅ Redirection vers la page de connexion |
+| En-tête d'un visiteur | ✅ Accueil, Lieux, Connexion, Inscription |
+| Inscription, connexion, proposition et modération d'un lieu | ✅ |
+| Comptes de test `admin` et `testeur` | ✅ Désactivés (`is_active = 0`) ; l'administrateur est un compte personnel |
 
 ## Structure du projet
 
