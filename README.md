@@ -178,7 +178,12 @@ progserv2/
 │   ├── index.php             Page d'accueil
 │   ├── spots.php             Liste et recherche des lieux (filtres)
 │   ├── spot.php              Détail d'un lieu (fiche, avis, note moyenne)
-│   └── spot-create.php       Proposer un lieu (formulaire)
+│   ├── spot-create.php       Proposer un lieu (personnes connectées)
+│   ├── register.php          Inscription
+│   ├── login.php             Connexion
+│   ├── logout.php            Déconnexion
+│   ├── admin-spots.php       Modération des lieux (administrateurs)
+│   └── 403.php               Accès refusé
 ├── src/
 │   ├── classes/              Classes PHP (une classe par fichier)
 │   │   ├── Database.php
@@ -204,6 +209,7 @@ progserv2/
 │   │   └── translations/     fr.php, en.php : un tableau de textes par langue
 │   └── utils/
 │       ├── autoloader.php    Chargement automatique des classes
+│       ├── auth.php          isLoggedIn(), isAdmin(), requireLogin(), requireAdmin()
 │       ├── constants.php     Codes autorisés (types, équipements, prix)
 │       └── functions.php     render(), getQueryParameter() et getPostParameter()
 ├── cahier_charges.md
@@ -930,6 +936,99 @@ Aucun avertissement PHP. Le lieu de test a ensuite été supprimé de la base.
   reste dans le cahier des charges (voir la proposition de réduction du
   04.12.2026).
 
+### Étape 8 – Sessions, authentification et autorisation (séance 9, 05.12.2026)
+
+**Objectif :** créer un compte, se connecter et se déconnecter, garder la
+session sur toutes les pages et réserver certaines pages selon le rôle
+(critère 8 de la grille ; § 4.1 et § 4.4 du cahier des charges). Chapitre 8 du
+cours, exemple `01-gestion-des-sessions`. Branche Git : `feature/auth`.
+
+#### 8.1 Pages et accès
+
+| Page | Visiteur | Utilisateur | Administrateur |
+| --- | --- | --- | --- |
+| Accueil, recherche, fiche d'un lieu | ✅ | ✅ | ✅ |
+| `register.php`, `login.php` | ✅ | → accueil | → accueil |
+| `spot-create.php` (proposer un lieu) | → connexion | ✅ | ✅ |
+| `admin-spots.php` (modération) | → connexion | → 403 | ✅ |
+| `403.php` | → connexion | ✅ | ✅ |
+| `logout.php` | → accueil | déconnexion → accueil | déconnexion → accueil |
+
+L'en-tête s'adapte : « Connexion / Inscription » pour un visiteur ; « Proposer
+un lieu », le nom d'utilisateur et « Déconnexion » pour une personne connectée ;
+« Modération » en plus pour un administrateur.
+
+#### 8.2 Fonctionnement
+
+- **Session sur toutes les pages** : chaque page appelle `session_start()`
+  avant tout affichage. Après la connexion, la session contient `user_id`,
+  `username` et `role`, comme dans l'exemple du cours.
+- **Contrôles d'accès** regroupés dans `src/utils/auth.php` :
+  `requireLogin()` reprend `private.php` du cours (redirection vers la
+  connexion), `requireAdmin()` reprend `admin.php` (connexion, puis page 403 si
+  le rôle n'est pas `admin`). Les pages n'ont plus qu'une ligne à écrire.
+- **Mots de passe** : `password_hash()` à l'inscription et `password_verify()`
+  à la connexion, dans `UsersManager` (`addUser()`, `authenticate()`). L'objet
+  `User` ne contient jamais le mot de passe.
+- **Validation** : dans la page (messages traduits, toutes les erreurs
+  ensemble) et dans le constructeur de `User` (comme `Spot`). Nom d'utilisateur
+  de 3 à 50 caractères, e-mail valide (`FILTER_VALIDATE_EMAIL`, ProgServ1), mot
+  de passe d'au moins 8 caractères, confirmation identique, nom et e-mail
+  uniques.
+- **Connexion** : même message si le nom ou le mot de passe est faux, pour ne
+  pas révéler quels noms d'utilisateur existent. Un compte désactivé
+  (`is_active`) ne peut pas se connecter.
+- **Déconnexion** : `session_destroy()` puis redirection vers l'accueil. La page
+  suivante est une nouvelle requête sans session, donc l'en-tête est à jour.
+- **Auteur d'un lieu** : `spot-create.php` enregistre `$_SESSION['user_id']`
+  comme auteur.
+- **Modération** (`admin-spots.php`) : liste des lieux en attente (auteur,
+  canton, coordonnées, types, description), bouton « Publier » et formulaire
+  « Refuser » avec motif obligatoire (500 caractères au maximum, contrainte
+  `CHECK` de la base). Les requêtes `UPDATE` ne modifient qu'un lieu encore en
+  attente (`AND status = 'pending'`).
+- **Multilingue** : toutes les nouvelles pages et tous les messages existent en
+  français et en anglais.
+
+#### 8.3 Tests
+
+| Test | Résultat attendu | Résultat |
+| --- | --- | --- |
+| Visiteur : en-tête | Connexion, Inscription | ✅ |
+| Visiteur sur `spot-create.php`, `admin-spots.php`, `403.php` | Redirection vers la connexion | ✅ |
+| Inscription invalide | 4 erreurs (nom, e-mail, longueur, confirmation) | ✅ |
+| Inscription avec nom et e-mail déjà utilisés | 2 erreurs | ✅ |
+| Inscription valide | Compte `user` créé, mot de passe haché (`$2y$…`), message sur la page de connexion | ✅ |
+| Mauvais mot de passe | Message d'erreur général | ✅ |
+| Connexion | Redirection vers l'accueil, nom dans l'en-tête | ✅ |
+| Session sur l'accueil, la recherche, une fiche, le formulaire, la page 403 | Nom affiché sur chaque page | ✅ |
+| Connexion ou inscription déjà connecté | Redirection vers l'accueil | ✅ |
+| Utilisateur sur `admin-spots.php` | Page 403, code HTTP 403 | ✅ |
+| Proposer un lieu connecté | Lieu `pending` avec l'auteur connecté | ✅ |
+| Changement de langue connecté | Interface en anglais, toujours connecté | ✅ |
+| Déconnexion | Retour à l'accueil, plus de session, formulaire de nouveau protégé | ✅ |
+| Administrateur : en-tête et modération | Lien « Modération », 2 lieux en attente avec leur auteur | ✅ |
+| Refus sans motif | Erreur | ✅ |
+| Refus avec motif, puis publication | Statuts `refused` (avec motif) et `published` ; fiche publiée visible | ✅ |
+| Action ou identifiant falsifiés | « Action invalide » | ✅ |
+| Nom d'utilisateur `<script>x</script>` | Affiché comme du texte | ✅ |
+
+Aucun avertissement PHP.
+
+#### 8.4 Limites connues
+
+- **`session_regenerate_id()`** (nouvel identifiant de session après la
+  connexion, contre la fixation de session) n'est pas dans le cours : non
+  utilisé (voir la [question 7](#questions-ouvertes-à-poser-au-professeur)).
+- **Message après une action falsifiée** : publier un lieu qui n'est plus en
+  attente ne modifie rien dans la base, mais affiche quand même « Le lieu a été
+  publié ». Pour le vérifier, il faudrait `rowCount()`, absent du cours.
+- **Profil** (§ 4.1) : la modification du profil sera ajoutée à une étape
+  suivante.
+- **Comptes de test en production** : les mots de passe des comptes `admin` et
+  `testeur` figurent en commentaire dans `script.sql`. Sur Infomaniak, ils
+  doivent être changés (ou les comptes supprimés).
+
 ## Questions ouvertes à poser au professeur
 
 | #   | Question                                                                                                                      | Impact                                                       |
@@ -940,6 +1039,7 @@ Aucun avertissement PHP. Le lieu de test a ensuite été supprimé de la base.
 | 4   | ~~Les notions de **ProgServ1** comptent-elles comme enseignées ?~~ **Réponse trouvée** : oui, les contraintes du projet libre demandent explicitement de respecter les acquis de ProgServ1 (validation côté serveur et client, nettoyage des saisies…). | Aucun |
 | 5   | Peut-on utiliser l'attribut HTML **`step="any"`** (non trouvé dans les cours) ?                                                | Les coordonnées GPS pourraient être des champs `type="number"` validés par le navigateur (voir § 6.7) |
 | 6   | Peut-on utiliser **`basename($_SERVER['SCRIPT_NAME'])`** et **`$_SERVER['QUERY_STRING']`** pour revenir sur la page courante après le choix de la langue ? | Sinon, rediriger toujours vers `index.php` (comme l'exemple du cours) : la personne perd la page et ses filtres |
+| 7   | Peut-on utiliser **`session_regenerate_id()`** après la connexion (protection contre la fixation de session) ? | Sinon, la session garde le même identifiant avant et après la connexion (§ 8.4) |
 
 ## Utilisation de l'intelligence artificielle
 
@@ -1031,3 +1131,24 @@ liste de langues autorisées. Les notions non trouvées dans le cours sont
 signalées (question 6). Il a ensuite testé les pages dans les deux langues,
 avec un cookie falsifié et une langue inconnue (tableau du § 7.4). J'ai relu le
 code pour pouvoir l'expliquer et le faire évoluer.
+
+### Étape 8 – Sessions, authentification et autorisation (05.12.2026)
+
+J'ai utilisé Claude Code (Anthropic) pour générer une première version des
+pages `register.php`, `login.php`, `logout.php`, `403.php` et
+`admin-spots.php`, des fonctions de `src/utils/auth.php`, des méthodes
+d'inscription, de connexion et de modération (`UsersManager`, `SpotsManager`)
+et des traductions correspondantes.
+
+Ces éléments répondent au critère « sessions, authentification et autorisation
+sur toutes les pages » (voir l'[étape 8](#étape-8--sessions-authentification-et-autorisation-séance-9-05122026)).
+Ils suivent l'exemple `01-gestion-des-sessions` du chapitre 8 (session,
+`password_hash()` / `password_verify()`, redirections vers la connexion et la
+page 403), dans la structure orientée objet du projet.
+
+Avant la génération, l'outil a lu le chapitre 8 et vérifié ce qui était
+enseigné (`session_regenerate_id()` et `rowCount()` non utilisés, question 7).
+Il a ensuite testé les trois rôles (visiteur, utilisateur, administrateur), les
+erreurs de formulaire, les accès interdits et un nom d'utilisateur malveillant
+(tableau du § 8.3). J'ai relu le code pour pouvoir l'expliquer et le faire
+évoluer.
