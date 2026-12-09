@@ -150,22 +150,39 @@ accessibles depuis le navigateur, comme en local.
 
 ### E-mails en production
 
-L'envoi des e-mails en ligne demande un **service de messagerie Infomaniak**
-avec une adresse du domaine (ex. `no-reply@laurenternst.ch`), comme l'explique
-le chapitre 10 du cours. Ensuite :
+Les e-mails partent d'une adresse du **service de messagerie Infomaniak** lié
+au domaine : `no-reply@laurenternst.ch` (chapitre 10 du cours). Mise en place
+(09.12.2026) :
 
-1. Envoyer par SFTP le dossier `src/` (il contient `Mails/` et `PHPMailer/`),
-   `public/` et `config/mail.ini.example`.
-2. Sur le serveur, copier `config/mail.ini.example` en `config/mail.ini` avec
-   les valeurs d'Infomaniak (indiquées en commentaire dans le modèle :
-   `mail.infomaniak.com`, port 465, authentification, adresse et mot de passe
-   **entre guillemets doubles**).
-3. Tester : inscription avec une vraie adresse, puis publication et refus d'un
-   lieu.
+1. **Adresse** : Manager Infomaniak → **Service Mail** → création de
+   `no-reply@laurenternst.ch` avec un mot de passe dédié. Vérification de la
+   connexion sur <https://mail.infomaniak.com>.
+2. **Configuration** : en local, copie de `config/mail.ini.example` en
+   `config/mail.ini.infomaniak` (ignoré par Git), avec les valeurs
+   d'Infomaniak : `mail.infomaniak.com`, port 465, `authentication = true`,
+   l'adresse comme `username` **et** comme `from_email` (Infomaniak exige que
+   l'expéditeur soit l'adresse authentifiée), mot de passe **entre guillemets
+   doubles**. Les valeurs doivent être sur des lignes actives : une ligne qui
+   commence par `;` est un commentaire, ignoré par `parse_ini_file()`.
+3. **Fichiers** : envoi par SFTP (FileZilla) de `src/` (avec `classes/Mails/`
+   et `classes/PHPMailer/`) et `public/`.
+4. **`config/mail.ini`** : envoi par SFTP du fichier de configuration dans
+   `/sites/progserv2.laurenternst.ch/config/`, **sous le nom exact
+   `mail.ini`**.
+5. **Tests** : voir le tableau [Tests en ligne](#tests-en-ligne).
 
-Tant que `config/mail.ini` n'existe pas sur le serveur, les comptes sont créés
-et les décisions de modération enregistrées, mais un message indique que
-l'e-mail n'a pas pu être envoyé (voir l'[étape 9](#étape-9--envoi-des-e-mails-séance-10-09122026)).
+**Problème rencontré** : après le premier envoi, la modération affichait
+« L'e-mail d'information n'a pas pu être envoyé ». Un script de diagnostic
+temporaire (supprimé ensuite du serveur) a montré que `config/mail.ini`
+n'existait pas sur le serveur : il n'y avait qu'un fichier `.mail.ini.swp`,
+laissé par l'éditeur `vim` après une modification non enregistrée en SSH. Les
+identifiants, eux, étaient corrects (connexion SMTP testée depuis Docker).
+Solution : préparer `mail.ini` en local, l'envoyer avec FileZilla et supprimer
+le fichier `.swp` (il pouvait contenir le mot de passe).
+
+Sans `config/mail.ini` sur le serveur, les comptes sont créés et les décisions
+de modération enregistrées, mais un message indique que l'e-mail n'a pas pu
+être envoyé (voir l'[étape 9](#étape-9--envoi-des-e-mails-séance-10-09122026)).
 
 ### Comptes en production
 
@@ -185,7 +202,7 @@ supprimerait aussi ses avis de démonstration (`ON DELETE CASCADE`).
 
 Après la fusion d'une PR dans `main` : `git switch main && git pull`, puis
 renvoyer par SFTP les dossiers modifiés (`public/`, `src/`, `components/`).
-**Ne pas écraser `config/database.ini`** sur le serveur. Si `script.sql` a
+**Ne pas écraser `config/database.ini` ni `config/mail.ini`** sur le serveur. Si `script.sql` a
 changé, le réimporter dans phpMyAdmin (il supprime et recrée les tables : les
 données saisies en ligne sont perdues).
 
@@ -205,6 +222,9 @@ données saisies en ligne sont perdues).
 | En-tête d'un visiteur | ✅ Accueil, Lieux, Connexion, Inscription |
 | Inscription, connexion, proposition et modération d'un lieu | ✅ |
 | Comptes de test `admin` et `testeur` | ✅ Désactivés (`is_active = 0`) ; l'administrateur est un compte personnel |
+| E-mail de bienvenue à l'inscription avec une vraie adresse (09.12.2026) | ✅ Reçu, expéditeur `no-reply@laurenternst.ch` |
+| Refus d'un lieu avec motif | ✅ E-mail « Votre lieu n'a pas été publié » reçu, avec le motif |
+| Publication d'un lieu | ✅ E-mail « Votre lieu a été publié » reçu |
 
 ## Structure du projet
 
@@ -1186,9 +1206,9 @@ Les comptes et lieux de test ont ensuite été supprimés de la base locale.
 
 #### 9.8 Limites connues
 
-- **Production** : le service de messagerie Infomaniak n'est pas encore
-  configuré (voir [E-mails en production](#e-mails-en-production)). En ligne,
-  les e-mails ne partent donc pas encore.
+- ~~**Production** : le service de messagerie Infomaniak n'est pas encore
+  configuré.~~ **Fait le 09.12.2026** : les e-mails partent en ligne depuis
+  `no-reply@laurenternst.ch` (voir [E-mails en production](#e-mails-en-production)).
 - **Temps d'attente** : si le serveur SMTP ne répond pas, la page attend la fin
   du délai de PHPMailer avant d'afficher le message d'erreur.
 - **Pas de lien** vers le site dans les e-mails : l'adresse du site
@@ -1335,3 +1355,9 @@ Avant la génération, l'outil a lu le chapitre 10, son exemple et sa solution.
 Il a ensuite testé avec Mailpit les e-mails dans les deux langues, un motif
 contenant du HTML, une action falsifiée et un serveur SMTP arrêté (tableau du
 § 9.7). J'ai relu le code pour pouvoir l'expliquer et le faire évoluer.
+
+Pour la mise en ligne, l'outil a vérifié les identifiants SMTP depuis Docker
+(connexion et authentification seulement, sans envoi) et a écrit un script de
+diagnostic temporaire, qui a montré que `config/mail.ini` manquait sur le
+serveur. Ce script n'est pas versionné et a été supprimé du serveur après
+usage.
