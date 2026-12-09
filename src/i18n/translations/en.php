@@ -163,6 +163,7 @@ return [
         'title' => 'Log in',
         'heading' => 'Log in',
         'registered' => 'Your account has been created. You can now log in.',
+        'mail_failed' => 'The welcome e-mail could not be sent.',
         'username' => 'Username',
         'password' => 'Password',
         'submit' => 'Log in',
@@ -193,10 +194,25 @@ return [
         'refuse' => 'Refuse',
         'published' => 'The place has been published.',
         'refused' => 'The place has been refused.',
+        'mail_failed' => 'The notification e-mail could not be sent to the author of the place.',
         'errors' => [
             'invalid' => 'Invalid action.',
             'reason' => 'The reason for refusal is required and contains at most',
             'characters' => 'characters',
         ],
+    ],
+
+    // E-mail content (plain text, escaped when sent by the Mailer class)
+    'mails' => [
+        'greeting' => 'Hello',
+        'signature' => 'The site4night team',
+        'welcome_subject' => 'Welcome to site4night',
+        'welcome_text' => 'Your account has been created. You can now log in to suggest places to spend the night in Switzerland.',
+        'published_subject' => 'Your place has been published',
+        'published_text' => 'Good news: an administrator has approved your place. It is now visible to the whole community.',
+        'refused_subject' => 'Your place has not been published',
+        'refused_text' => 'An administrator has not approved your place.',
+        'spot' => 'Place:',
+        'reason' => 'Reason:',
     ],
 ];

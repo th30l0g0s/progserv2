@@ -163,6 +163,7 @@ return [
         'title' => 'Connexion',
         'heading' => 'Connexion',
         'registered' => 'Votre compte a été créé. Vous pouvez maintenant vous connecter.',
+        'mail_failed' => "L'e-mail de bienvenue n'a pas pu être envoyé.",
         'username' => "Nom d'utilisateur",
         'password' => 'Mot de passe',
         'submit' => 'Se connecter',
@@ -193,10 +194,25 @@ return [
         'refuse' => 'Refuser',
         'published' => 'Le lieu a été publié.',
         'refused' => 'Le lieu a été refusé.',
+        'mail_failed' => "L'e-mail d'information n'a pas pu être envoyé à l'auteur du lieu.",
         'errors' => [
             'invalid' => 'Action invalide.',
             'reason' => 'Le motif du refus est obligatoire et contient au maximum',
             'characters' => 'caractères',
         ],
+    ],
+
+    // Contenu des e-mails (texte brut, échappé à l'envoi par la classe Mailer)
+    'mails' => [
+        'greeting' => 'Bonjour',
+        'signature' => "L'équipe site4night",
+        'welcome_subject' => 'Bienvenue sur site4night',
+        'welcome_text' => "Votre compte a bien été créé. Vous pouvez maintenant vous connecter pour proposer des lieux où passer la nuit en Suisse.",
+        'published_subject' => 'Votre lieu a été publié',
+        'published_text' => 'Bonne nouvelle : un administrateur a validé votre lieu. Il est maintenant visible par toute la communauté.',
+        'refused_subject' => "Votre lieu n'a pas été publié",
+        'refused_text' => "Un administrateur n'a pas validé votre lieu.",
+        'spot' => 'Lieu :',
+        'reason' => 'Motif :',
     ],
 ];

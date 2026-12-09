@@ -5,6 +5,7 @@ require_once __DIR__ . '/../src/utils/constants.php';
 require_once __DIR__ . '/../src/utils/auth.php';
 require_once __DIR__ . '/../src/i18n/i18n.php';
 
+use Mails\Mailer;
 use Users\User;
 use Users\UsersManager;
 
@@ -77,16 +78,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $user = new User(null, $username, $email, User::ROLE_USER, $language);
             $usersManager->addUser($user, $password);
-
-            // Redirection vers la connexion, avec un message de confirmation
-            header('Location: login.php?registered=1');
-            exit();
         } catch (InvalidArgumentException $e) {
             $errors[] = $errorMessages['invalid'];
         } catch (PDOException $e) {
             // Le message technique de la base n'est pas affiché
             $errors[] = $errorMessages['save'];
         }
+    }
+
+    // 4. E-mail de bienvenue (cours ProgServ2, chapitre 10), dans la langue de
+    // l'interface. Le compte est déjà créé : si l'envoi échoue, la personne
+    // peut quand même se connecter, un message l'en informe.
+    if (empty($errors)) {
+        $registered = '1';
+
+        try {
+            $mails = $translations['mails'];
+            $body = $mails['greeting'] . ' ' . $username . ",\n\n"
+                . $mails['welcome_text'] . "\n\n"
+                . $mails['signature'];
+
+            $mailer = new Mailer();
+            $mailer->send($email, $username, $mails['welcome_subject'], $body);
+        } catch (Exception $e) {
+            // Exception de PHPMailer (serveur SMTP injoignable, configuration
+            // absente…) : le message technique n'est pas affiché
+            $registered = 'mail_failed';
+        }
+
+        // Redirection vers la connexion, avec un message de confirmation
+        header('Location: login.php?registered=' . $registered);
+        exit();
     }
 }
 ?>
