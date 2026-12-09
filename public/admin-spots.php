@@ -5,6 +5,7 @@ require_once __DIR__ . '/../src/utils/constants.php';
 require_once __DIR__ . '/../src/utils/auth.php';
 require_once __DIR__ . '/../src/i18n/i18n.php';
 
+use Mails\Mailer;
 use References\ReferencesManager;
 use Spots\Spot;
 use Spots\SpotsManager;
@@ -34,14 +35,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $spotId = filter_var(getPostParameter('spot-id'), FILTER_VALIDATE_INT);
     $reason = getPostParameter('reason');
 
-    if ($spotId === false) {
+    // Décision prise : « published » ou « refused »
+    $decision = '';
+
+    // Le lieu doit exister et être encore en attente (un identifiant modifié
+    // à la main ou un lieu déjà traité est refusé)
+    $spot = $spotId !== false ? $spotsManager->getSpotById($spotId) : null;
+
+    if ($spot === null || $spot->getStatus() !== Spot::STATUS_PENDING) {
         $errors[] = $translations['admin']['errors']['invalid'];
     } else if ($action === 'publish') {
         $spotsManager->publishSpot($spotId);
-
-        // Redirection : le rechargement de la page ne renvoie pas la décision
-        header('Location: admin-spots.php?done=published');
-        exit();
+        $decision = 'published';
     } else if ($action === 'refuse') {
         // Le motif est obligatoire (contrainte CHECK de la base) et limité à
         // la taille de la colonne
@@ -49,12 +54,59 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors[] = $translations['admin']['errors']['reason'] . ' ' . Spot::REFUSAL_REASON_MAX_LENGTH . ' ' . $translations['admin']['errors']['characters'] . '.';
         } else {
             $spotsManager->refuseSpot($spotId, $reason);
-
-            header('Location: admin-spots.php?done=refused');
-            exit();
+            $decision = 'refused';
         }
     } else {
         $errors[] = $translations['admin']['errors']['invalid'];
+    }
+
+    if ($decision !== '') {
+        $mailFailed = false;
+
+        // E-mail à l'auteur du lieu (cours ProgServ2, chapitre 10), dans la
+        // langue de son compte (colonne `language`), pas dans celle de
+        // l'administrateur. Un lieu sans auteur (compte supprimé) n'envoie rien.
+        $author = $spot->getUserId() !== null ? $usersManager->getUserById($spot->getUserId()) : null;
+
+        if ($author !== null) {
+            try {
+                $mails = loadTranslation($author->getLanguage())['mails'];
+
+                if ($decision === 'published') {
+                    $subject = $mails['published_subject'];
+                    $text = $mails['published_text'];
+                } else {
+                    $subject = $mails['refused_subject'];
+                    $text = $mails['refused_text'];
+                }
+
+                $body = $mails['greeting'] . ' ' . $author->getUsername() . ",\n\n"
+                    . $text . "\n\n"
+                    . $mails['spot'] . ' ' . $spot->getName() . "\n";
+
+                if ($decision === 'refused') {
+                    $body .= $mails['reason'] . ' ' . $reason . "\n";
+                }
+
+                $body .= "\n" . $mails['signature'];
+
+                $mailer = new Mailer();
+                $mailer->send($author->getEmail(), $author->getUsername(), $subject, $body);
+            } catch (Exception $e) {
+                // La décision est enregistrée même si l'e-mail n'est pas parti
+                $mailFailed = true;
+            }
+        }
+
+        // Redirection : le rechargement de la page ne renvoie pas la décision
+        $location = 'admin-spots.php?done=' . $decision;
+
+        if ($mailFailed) {
+            $location .= '&mail=failed';
+        }
+
+        header('Location: ' . $location);
+        exit();
     }
 }
 
@@ -62,8 +114,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $spots = $spotsManager->getPendingSpots();
 $cantons = $referencesManager->getCantons();
 
-// Message après une décision
+// Messages après une décision
 $done = getQueryParameter('done');
+$mailFailed = getQueryParameter('mail') === 'failed';
 ?>
 
 <!DOCTYPE html>
@@ -84,6 +137,10 @@ $done = getQueryParameter('done');
             <p class="message success"><?= htmlspecialchars($translations['admin']['published']) ?></p>
         <?php } else if ($done === 'refused') { ?>
             <p class="message success"><?= htmlspecialchars($translations['admin']['refused']) ?></p>
+        <?php } ?>
+
+        <?php if ($mailFailed) { ?>
+            <p class="message error"><?= htmlspecialchars($translations['admin']['mail_failed']) ?></p>
         <?php } ?>
 
         <?php if (!empty($errors)) { ?>

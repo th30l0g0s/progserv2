@@ -18,3 +18,7 @@ Thumbs.db
 config/database.ini
 # Copie locale de la configuration de production (Infomaniak)
 config/database.ini.infomaniak
+# Configuration locale de l'envoi des e-mails : ne jamais versionner
+config/mail.ini
+# Copie locale de la configuration de production des e-mails (Infomaniak)
+config/mail.ini.infomaniak

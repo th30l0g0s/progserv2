@@ -57,8 +57,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Message après la création d'un compte (register.php)
-$registered = getQueryParameter('registered') === '1';
+// Message après la création d'un compte (register.php) : « 1 » ou
+// « mail_failed » si l'e-mail de bienvenue n'a pas pu être envoyé
+$registered = getQueryParameter('registered');
 ?>
 
 <!DOCTYPE html>
@@ -75,8 +76,12 @@ $registered = getQueryParameter('registered') === '1';
     <main>
         <h1><?= htmlspecialchars($translations['login']['heading']) ?></h1>
 
-        <?php if ($registered) { ?>
+        <?php if ($registered === '1' || $registered === 'mail_failed') { ?>
             <p class="message success"><?= htmlspecialchars($translations['login']['registered']) ?></p>
+        <?php } ?>
+
+        <?php if ($registered === 'mail_failed') { ?>
+            <p class="message error"><?= htmlspecialchars($translations['login']['mail_failed']) ?></p>
         <?php } ?>
 
         <?php if ($error !== '') { ?>

@@ -80,7 +80,16 @@ cours).
    cp config/database.ini.example config/database.ini
    ```
 
-3. **Créer les tables** : ouvrir phpMyAdmin, sélectionner la base
+3. **Créer la configuration des e-mails** : copier `config/mail.ini.example` en
+   `config/mail.ini` (également ignoré par Git). Les valeurs par défaut
+   envoient les e-mails à Mailpit : ils ne partent pas vraiment et s'affichent
+   sur <http://localhost:8025>.
+
+   ```bash
+   cp config/mail.ini.example config/mail.ini
+   ```
+
+4. **Créer les tables** : ouvrir phpMyAdmin, sélectionner la base
    `my_database`, onglet _SQL_, coller le contenu de
    [`src/db/script.sql`](src/db/script.sql) et exécuter. Le script peut être
    relancé : il supprime puis recrée toutes les tables (les données sont
@@ -88,7 +97,7 @@ cours).
    utilisateur), dont les mots de passe sont indiqués en commentaire dans le
    script.
 
-4. **Ouvrir l'application** : <http://localhost:8080/public/>
+5. **Ouvrir l'application** : <http://localhost:8080/public/>
 
    Apache sert la racine du projet ; c'est pour cela que l'adresse contient
    `/public/`. Seul ce dossier contient des pages destinées au navigateur.
@@ -139,6 +148,25 @@ accessibles depuis le navigateur, comme en local.
    serveur.
 8. **Tests** : voir le tableau ci-dessous.
 
+### E-mails en production
+
+L'envoi des e-mails en ligne demande un **service de messagerie Infomaniak**
+avec une adresse du domaine (ex. `no-reply@laurenternst.ch`), comme l'explique
+le chapitre 10 du cours. Ensuite :
+
+1. Envoyer par SFTP le dossier `src/` (il contient `Mails/` et `PHPMailer/`),
+   `public/` et `config/mail.ini.example`.
+2. Sur le serveur, copier `config/mail.ini.example` en `config/mail.ini` avec
+   les valeurs d'Infomaniak (indiquées en commentaire dans le modèle :
+   `mail.infomaniak.com`, port 465, authentification, adresse et mot de passe
+   **entre guillemets doubles**).
+3. Tester : inscription avec une vraie adresse, puis publication et refus d'un
+   lieu.
+
+Tant que `config/mail.ini` n'existe pas sur le serveur, les comptes sont créés
+et les décisions de modération enregistrées, mais un message indique que
+l'e-mail n'a pas pu être envoyé (voir l'[étape 9](#étape-9--envoi-des-e-mails-séance-10-09122026)).
+
 ### Comptes en production
 
 Les mots de passe des comptes de test (`admin`, `testeur`) figurent dans
@@ -188,8 +216,10 @@ progserv2/
 │   ├── footer.php            Pied de page (avec l'avertissement légal)
 │   └── spot-card.php         Carte résumant un lieu
 ├── config/
-│   ├── database.ini.example  Modèle de configuration (versionné)
-│   └── database.ini          Vraie configuration (NON versionnée)
+│   ├── database.ini.example  Modèle de configuration de la base (versionné)
+│   ├── database.ini          Vraie configuration de la base (NON versionnée)
+│   ├── mail.ini.example      Modèle de configuration des e-mails (versionné)
+│   └── mail.ini              Vraie configuration des e-mails (NON versionnée)
 ├── docs/                     Maquette, diagrammes MCD/MLD/MPD, workflow Git
 ├── public/                   Seul dossier destiné au navigateur
 │   ├── css/styles.css        Feuille de style
@@ -206,6 +236,11 @@ progserv2/
 │   ├── classes/              Classes PHP (une classe par fichier)
 │   │   ├── Database.php
 │   │   ├── DatabaseInterface.php
+│   │   ├── Mails/            Envoi des e-mails (chapitre 10)
+│   │   │   ├── Mailer.php
+│   │   │   └── MailerInterface.php
+│   │   ├── PHPMailer/        Bibliothèque PHPMailer 7.0.0 (copiée depuis le cours)
+│   │   │   └── PHPMailer/    PHPMailer.php, SMTP.php, Exception.php…
 │   │   ├── References/       Listes fixes : cantons, types, équipements
 │   │   │   ├── ReferencesManager.php
 │   │   │   └── ReferencesManagerInterface.php
@@ -1038,14 +1073,126 @@ Aucun avertissement PHP.
 - **`session_regenerate_id()`** (nouvel identifiant de session après la
   connexion, contre la fixation de session) n'est pas dans le cours : non
   utilisé (voir la [question 7](#questions-ouvertes-à-poser-au-professeur)).
-- **Message après une action falsifiée** : publier un lieu qui n'est plus en
+- ~~**Message après une action falsifiée** : publier un lieu qui n'est plus en
   attente ne modifie rien dans la base, mais affiche quand même « Le lieu a été
-  publié ». Pour le vérifier, il faudrait `rowCount()`, absent du cours.
+  publié ».~~ **Corrigé à l'étape 9** : la page lit d'abord le lieu et refuse
+  l'action s'il n'est plus en attente (sans `rowCount()`).
 - **Profil** (§ 4.1) : la modification du profil sera ajoutée à une étape
   suivante.
 - **Comptes de test en production** : les mots de passe des comptes `admin` et
   `testeur` figurent en commentaire dans `script.sql`. Sur Infomaniak, ces
   comptes sont désactivés (voir [Comptes en production](#comptes-en-production)).
+
+### Étape 9 – Envoi des e-mails (séance 10, 09.12.2026)
+
+**Objectif :** envoyer un e-mail de bienvenue à la création d'un compte et
+informer l'auteur d'un lieu de sa publication ou de son refus, avec le motif
+(critère 9 de la grille ; § 4.5 du cahier des charges). Chapitre 10 du cours :
+bibliothèque PHPMailer, serveur SMTP Mailpit en local. Branche Git :
+`feature/emails`.
+
+#### 9.1 Installation de PHPMailer
+
+Comme dans le cours (sans Composer, non enseigné), PHPMailer **7.0.0** est
+copié manuellement : le contenu de son dossier `src` est placé dans
+`src/classes/PHPMailer/PHPMailer/`. Les fichiers viennent de la solution de
+l'exercice du chapitre 10.
+
+Le dossier est dans `src/classes/` et non dans `src/` comme dans le cours :
+l'autoloader du projet cherche les classes dans `src/classes/`. La classe
+`PHPMailer\PHPMailer\PHPMailer` est donc trouvée dans
+`src/classes/PHPMailer/PHPMailer/PHPMailer.php` sans modifier l'autoloader.
+
+PHPMailer est **versionné** (comme dans la solution du cours) : il fait partie
+du code à envoyer sur le serveur.
+
+#### 9.2 Configuration : `config/mail.ini`
+
+Même principe que `database.ini` : les informations du serveur SMTP sont dans
+`config/mail.ini`, **non versionné** (ajouté au `.gitignore`, avec
+`mail.ini.infomaniak` pour une copie locale de la configuration de
+production). Le modèle `config/mail.ini.example` contient les valeurs de
+Mailpit (hôte `mailpit`, port 1025, sans authentification) et, en commentaire,
+celles d'Infomaniak (port 465, authentification).
+
+#### 9.3 Classe `Mails\Mailer`
+
+Le code d'envoi du cours (exemple `01-envoi-de-mail`) est placé dans une
+classe, comme `Database`, pour ne pas le recopier dans deux pages :
+
+- le **constructeur** lit `mail.ini` avec `parse_ini_file()` et convertit le
+  port et l'authentification avec `filter_var()` (`FILTER_VALIDATE_INT`,
+  `FILTER_VALIDATE_BOOLEAN`), comme le cours ;
+- **`send($toEmail, $toName, $subject, $body)`** configure PHPMailer (SMTP,
+  `SMTPS` si authentification, UTF-8, base64) et envoie l'e-mail.
+
+Le corps est du **texte brut**. La version HTML est échappée avec
+`htmlspecialchars()` puis `nl2br()`, comme dans la solution de l'exercice :
+un nom d'utilisateur ou un motif de refus contenant du HTML s'affiche comme du
+texte. La version texte (`AltBody`) n'est pas échappée : un client de
+messagerie l'affiche telle quelle (le cours l'échappe aussi, ce qui ferait
+apparaître `&amp;` à la place de `&`).
+
+En cas d'échec, PHPMailer lance une exception (`new PHPMailer(true)`) : c'est
+la page qui décide du message à afficher.
+
+#### 9.4 E-mail de bienvenue : `public/register.php`
+
+Après la création du compte, un e-mail est envoyé **dans la langue de
+l'interface** (celle qui est enregistrée dans le compte). Le compte existe
+déjà : si l'envoi échoue, la personne est quand même redirigée vers la
+connexion, avec un message supplémentaire (`login.php?registered=mail_failed`).
+Le message technique de PHPMailer n'est jamais affiché.
+
+#### 9.5 E-mail de décision : `public/admin-spots.php`
+
+Après « Publier » ou « Refuser », l'auteur du lieu reçoit un e-mail **dans la
+langue de son compte** (colonne `users.language`), et non dans celle de
+l'administrateur : les traductions sont chargées avec
+`loadTranslation($author->getLanguage())`. L'e-mail contient le nom du lieu et,
+pour un refus, le motif. Un lieu sans auteur n'envoie rien.
+
+La décision est enregistrée même si l'e-mail ne part pas ; l'administrateur
+voit alors un message d'erreur en plus de la confirmation
+(`?done=published&mail=failed`).
+
+**Correction au passage** (limite du § 8.4) : la page lit d'abord le lieu avec
+`getSpotById()`. S'il n'existe pas ou n'est plus en attente, l'action est
+refusée (« Action invalide »). Avant, une action falsifiée affichait « Le lieu
+a été publié » sans rien modifier ; maintenant, aucun e-mail n'est envoyé pour
+un lieu déjà traité.
+
+#### 9.6 Traductions
+
+Nouvelle section `mails` dans `fr.php` et `en.php` (salutation, textes,
+signature, « Lieu : », « Motif : »), et un message `mail_failed` dans les
+sections `login` et `admin`.
+
+#### 9.7 Tests (Docker, Mailpit sur <http://localhost:8025>)
+
+| Test | Résultat attendu | Résultat |
+| --- | --- | --- |
+| Inscription avec l'interface en français | E-mail « Bienvenue sur site4night » | ✅ |
+| Inscription avec l'interface en anglais | E-mail « Welcome to site4night » | ✅ |
+| Publication d'un lieu de `testeur` (compte en anglais), interface admin en français | E-mail « Your place has been published » | ✅ |
+| Refus avec le motif `Propriété privée <b>interdit</b> & accès fermé` | E-mail en français avec le motif ; HTML échappé (`&lt;b&gt;`), texte brut intact | ✅ |
+| Expéditeur | `site4night <no-reply@mailpit.localhost>` | ✅ |
+| Nouvelle publication du même lieu (action falsifiée) | « Action invalide », aucun e-mail | ✅ |
+| Identifiant inexistant (`spot-id=999`) | « Action invalide » | ✅ |
+| Mailpit arrêté : inscription | Compte créé, message de confirmation + « L'e-mail de bienvenue n'a pas pu être envoyé » | ✅ |
+| Mailpit arrêté : publication | Lieu publié, message de confirmation + message d'erreur pour l'e-mail | ✅ |
+
+Les comptes et lieux de test ont ensuite été supprimés de la base locale.
+
+#### 9.8 Limites connues
+
+- **Production** : le service de messagerie Infomaniak n'est pas encore
+  configuré (voir [E-mails en production](#e-mails-en-production)). En ligne,
+  les e-mails ne partent donc pas encore.
+- **Temps d'attente** : si le serveur SMTP ne répond pas, la page attend la fin
+  du délai de PHPMailer avant d'afficher le message d'erreur.
+- **Pas de lien** vers le site dans les e-mails : l'adresse du site
+  (localhost ou Infomaniak) devrait être ajoutée à la configuration.
 
 ## Questions ouvertes à poser au professeur
 
@@ -1170,3 +1317,21 @@ Il a ensuite testé les trois rôles (visiteur, utilisateur, administrateur), le
 erreurs de formulaire, les accès interdits et un nom d'utilisateur malveillant
 (tableau du § 8.3). J'ai relu le code pour pouvoir l'expliquer et le faire
 évoluer.
+
+### Étape 9 – Envoi des e-mails (09.12.2026)
+
+J'ai utilisé Claude Code (Anthropic) pour générer la classe `Mails\Mailer`,
+l'envoi des e-mails dans `register.php` et `admin-spots.php`, les traductions
+des e-mails et le modèle `config/mail.ini.example`.
+
+Ces éléments répondent au critère « envoi d'e-mails » (voir
+l'[étape 9](#étape-9--envoi-des-e-mails-séance-10-09122026)). Ils reprennent
+le code du chapitre 10 du cours (configuration `mail.ini`, réglages de
+PHPMailer, `htmlspecialchars()` et `nl2br()` pour le corps), placé dans une
+classe comme `Database`. PHPMailer a été copié depuis la solution de
+l'exercice du cours, sans modification.
+
+Avant la génération, l'outil a lu le chapitre 10, son exemple et sa solution.
+Il a ensuite testé avec Mailpit les e-mails dans les deux langues, un motif
+contenant du HTML, une action falsifiée et un serveur SMTP arrêté (tableau du
+§ 9.7). J'ai relu le code pour pouvoir l'expliquer et le faire évoluer.
