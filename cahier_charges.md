@@ -15,8 +15,12 @@
 > Suite au départ de Samuel Develey, le projet est réalisé par une seule
 > personne, alors que le règlement du projet prévoit des groupes de deux à trois
 > personnes. Le corps enseignant est informé et a validé ce fonctionnement. La
-> portée a été réduite en conséquence (favoris et gestion des utilisateurs
-> passés en fonctionnalités optionnelles).
+> portée a été réduite en conséquence : favoris et gestion des utilisateurs
+> passés en fonctionnalités optionnelles, puis
+> [réduction de portée](proposition_reduction_portee.md) proposée le
+> 04.12.2026 et **validée par l'enseignant le 09.12.2026**. Ce document
+> décrit la portée après cette réduction ; ce qui a été retiré figure dans les
+> fonctionnalités optionnelles (section 9).
 
 ## 2. Présentation du projet
 
@@ -54,7 +58,7 @@ publication.
 | ----------------------- | -------------------------------------------------------------------------------------------------- |
 | Visiteur (non connecté) | Consulte et recherche les lieux publiés.                                                           |
 | Utilisateur             | Propose des lieux, rédige des avis, gère son profil.                                               |
-| Administrateur          | Valide ou refuse les lieux proposés, modère les avis.                                              |
+| Administrateur          | Valide ou refuse les lieux proposés (avec motif).                                                  |
 
 ## 4. Fonctionnalités principales
 
@@ -64,8 +68,8 @@ publication.
 - Connexion et déconnexion, session maintenue sur toutes les pages.
 - Mots de passe stockés de façon sécurisée (`password_hash` /
   `password_verify`).
-- Modification du profil (nom d'utilisateur, e-mail, mot de passe, langue
-  préférée).
+- Page « Mon profil » : affichage et modification du nom d'utilisateur, de
+  l'e-mail et du mot de passe (sur une seule page).
 - Contrôle d'accès selon le rôle sur chaque page.
 
 ### 4.2 Lieux
@@ -78,25 +82,27 @@ publication.
   altitude, types d'hébergement, équipements, accès (route goudronnée, piste,
   sentier), note moyenne et avis.
 - Proposition d'un nouveau lieu par un utilisateur (statut « en attente »).
-- Modification et suppression de ses propres lieux.
+- Page « Mes lieux » : liste de ses lieux avec leur statut (en attente, publié,
+  refusé avec le motif) ; suppression d'un lieu en attente ou refusé.
 
 ### 4.3 Avis
 
 - Un utilisateur peut laisser un seul avis par lieu (note de 1 à 5 +
   commentaire + date de visite).
-- Modification et suppression de son propre avis.
+- Suppression de son propre avis.
 - Calcul et affichage de la note moyenne d'un lieu.
 
 ### 4.4 Administration
 
 - Liste des lieux en attente ; validation ou refus avec motif.
-- Suppression d'avis inappropriés.
 - Le premier compte administrateur est créé par le script SQL d'initialisation.
 
 ### 4.5 E-mails
 
 - E-mail de bienvenue à la création du compte (sans lien de validation).
 - E-mail à l'auteur lorsque son lieu est validé ou refusé (avec le motif).
+  Passé en option lors de la réduction de portée, mais déjà réalisé (étape 9
+  du README).
 - Envoi avec la bibliothèque PHPMailer ; serveur SMTP Mailpit en développement,
   SMTP Infomaniak en production.
 
@@ -104,7 +110,9 @@ publication.
 
 - Interface disponible en **français** et en **anglais**.
 - Choix de la langue depuis toutes les pages, mémorisé dans un cookie
-  `language` (et dans le profil pour les utilisateurs connectés).
+  `language`. La langue de l'interface au moment de l'inscription est
+  enregistrée dans le compte (`users.language`) : elle sert pour les e-mails
+  envoyés à l'auteur d'un lieu.
 - Les libellés des types d'hébergement et des équipements sont traduits via les
   fichiers de langue (seul leur code est stocké en base).
 - Seule l'interface est traduite ; le contenu saisi par les utilisateurs
@@ -122,13 +130,14 @@ publication.
 
 ### Pages privées (après connexion)
 
-1. Tableau de bord / profil.
-2. Modification du profil.
-3. Proposer un lieu.
-4. Mes lieux (avec statut : en attente, publié, refusé).
-5. Modifier un lieu.
-6. Rédiger / modifier un avis.
-7. _(Administrateur)_ Modération des lieux.
+1. Mon profil (affichage et modification).
+2. Proposer un lieu.
+3. Mes lieux (avec statut : en attente, publié, refusé ; suppression).
+4. Rédiger un avis.
+5. _(Administrateur)_ Modération des lieux.
+
+Pages retirées lors de la réduction de portée : « Modification du profil »
+(réunie avec « Mon profil ») et « Modifier un lieu » (optionnelle).
 
 ## 6. Modèle de données
 
@@ -179,18 +188,20 @@ Règles d'intégrité :
 - Environnement de développement : modèle Docker Compose du cours (Apache +
   PHP 8.5, MariaDB 12, phpMyAdmin, Mailpit).
 - Déploiement sur Infomaniak avec une base de données MySQL/MariaDB dédiée.
-- Workflow Git/GitHub : issues, branches, pull requests, revues.
+- Workflow Git/GitHub : issues, branches, pull requests ; relecture de chaque
+  pull request par l'auteur avant la fusion (projet réalisé seul, pas de
+  relecteur possible).
 
 ## 8. Correspondance avec les critères du produit final
 
 | Critère de la grille                      | Couverture prévue                                                          |
 | ----------------------------------------- | -------------------------------------------------------------------------- |
 | ≥ 2 pages publiques                       | 5 pages publiques (section 5)                                              |
-| ≥ 5 pages privées                         | 7 pages privées (section 5)                                                |
+| ≥ 5 pages privées                         | 5 pages privées (section 5)                                                |
 | ≥ 2 langues                               | Français, anglais (4.6)                                                    |
 | Page d'accueil explicite                  | Accueil avec présentation et accès à la recherche                          |
 | Création de compte et connexion           | 4.1                                                                        |
-| Mise à jour du profil et déconnexion      | 4.1                                                                        |
+| Mise à jour du profil et déconnexion      | Page « Mon profil », déconnexion (4.1)                                     |
 | Session maintenue sur toutes les pages    | 4.1                                                                        |
 | ≥ 2 rôles                                 | Utilisateur, administrateur (section 3)                                    |
 | ≥ 2 domaines liés                         | Utilisateurs, lieux, avis, types, équipements (section 6)                  |
@@ -201,20 +212,27 @@ Règles d'intégrité :
 
 ## 9. Fonctionnalités optionnelles (si le temps le permet)
 
-Par ordre de priorité :
+Par ordre de priorité (après la réduction de portée du 09.12.2026) :
 
-- Favoris : ajout et retrait d'un lieu, page « Mes favoris » (table
-  `favorites`).
-- Gestion des utilisateurs par l'administrateur : liste, changement de rôle,
-  désactivation (colonne `users.is_active`).
-- Carte interactive des lieux (bibliothèque JavaScript de cartographie, à
-  valider avec le corps enseignant).
-- Ajout de photos à un lieu (upload sécurisé).
-- Réinitialisation du mot de passe par e-mail.
-- Vérification de l'adresse e-mail par lien à l'inscription.
-- Signalement d'un lieu (fermé, interdit, dangereux) par les utilisateurs.
-- Export des coordonnées d'un lieu au format GPX.
-- Troisième langue (allemand).
+1. Modification de ses avis.
+2. ~~E-mail à l'auteur lors de la validation ou du refus d'un lieu.~~
+   **Réalisé** (étape 9).
+3. Modification de ses lieux.
+4. Suppression d'avis par l'administrateur.
+5. Langue préférée enregistrée et modifiable dans le profil.
+6. Favoris : ajout et retrait d'un lieu, page « Mes favoris » (table
+   `favorites`).
+7. Gestion des utilisateurs par l'administrateur : liste, changement de rôle,
+   désactivation (colonne `users.is_active`).
+8. Autres options :
+   - carte interactive des lieux (bibliothèque JavaScript de cartographie, à
+     valider avec le corps enseignant) ;
+   - ajout de photos à un lieu (upload sécurisé) ;
+   - réinitialisation du mot de passe par e-mail ;
+   - vérification de l'adresse e-mail par lien à l'inscription ;
+   - signalement d'un lieu (fermé, interdit, dangereux) par les utilisateurs ;
+   - export des coordonnées d'un lieu au format GPX ;
+   - troisième langue (allemand).
 
 ## 10. Planification
 
@@ -245,6 +263,8 @@ Conformément aux règles du projet, toute aide externe est déclarée ici
 | 02.12.2026 | Claude Code (Anthropic) | `public/spot-create.php`, `Spot`, `SpotsManager` | Audit de sécurité du code existant ; première version du formulaire « Proposer un lieu » (validation client et serveur, validation dans le constructeur de `Spot` sur le modèle de `Tool`, `INSERT` préparés) ; tests avec des données invalides et malveillantes (injection SQL, XSS). Justification détaillée : README, section « Utilisation de l'intelligence artificielle ». |
 | 04.12.2026 | Claude Code (Anthropic) | `src/i18n/`, `public/`, `components/` | Première version du multilingue (fichiers de traduction FR/EN, cookie `language`, sélecteur de langue sur toutes les pages, messages d'erreur traduits) d'après le chapitre 7 du cours ; vérification de la langue du cookie par liste blanche ; pages testées dans les deux langues. Justification détaillée : README, section « Utilisation de l'intelligence artificielle ». |
 | 05.12.2026 | Claude Code (Anthropic) | `public/` (inscription, connexion, déconnexion, modération, 403), `src/utils/auth.php`, `Users`, `SpotsManager` | Première version des sessions, de l'authentification et de l'autorisation d'après le chapitre 8 du cours (`password_hash()` / `password_verify()`, contrôle d'accès par rôle) ; page de modération des lieux ; tests des trois rôles. Justification détaillée : README, section « Utilisation de l'intelligence artificielle ». |
+| 09.12.2026 | Claude Code (Anthropic) | `Mails\Mailer`, `register.php`, `admin-spots.php`, `config/mail.ini.example` | Première version de l'envoi des e-mails d'après le chapitre 10 du cours (PHPMailer copié depuis la solution du cours, Mailpit en local, Infomaniak en production) ; tests avec Mailpit et en ligne ; aide au diagnostic de la configuration sur le serveur. Justification détaillée : README, section « Utilisation de l'intelligence artificielle ». |
+| 09.12.2026 | Claude Code (Anthropic) | `cahier_charges.md` | Mise à jour du cahier des charges selon la réduction de portée validée (sections 1, 3, 4, 5, 7, 8 et 9). Contenu relu et validé par l'auteur. |
 
 ## 12. Bilan final
 

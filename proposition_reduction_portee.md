@@ -1,8 +1,10 @@
 # site4night – Proposition de réduction de la portée
 
 > Proposition soumise à l'enseignant le 04.12.2026, suite au départ de Samuel
-> Develey. Projet réalisé seul par Laurent Ernst. Après validation, le cahier des
-> charges (`cahier_charges.md`) sera mis à jour en conséquence.
+> Develey. Projet réalisé seul par Laurent Ernst.
+>
+> **Validée le 09.12.2026.** Le cahier des charges
+> ([`cahier_charges.md`](cahier_charges.md)) a été mis à jour en conséquence.
 
 ## 1. Principe
 

@@ -32,6 +32,7 @@ Il est mis à jour à la fin de chaque étape.
 | Document                                                     | Contenu                                                        |
 | ------------------------------------------------------------ | -------------------------------------------------------------- |
 | [`cahier_charges.md`](cahier_charges.md)                     | Cahier des charges : fonctionnalités, pages, rôles, données    |
+| [`proposition_reduction_portee.md`](proposition_reduction_portee.md) | Réduction de la portée (projet réalisé seul), validée le 09.12.2026 |
 | [`docs/maquette.md`](docs/maquette.md)                       | Lien vers la maquette Figma et correspondance des écrans       |
 | [`docs/mcd_site4night.drawio.svg`](docs/mcd_site4night.drawio.svg) | Modèle conceptuel de données (MCD)                       |
 | [`docs/mld_site4night.drawio.svg`](docs/mld_site4night.drawio.svg) | Modèle logique de données (MLD)                          |
@@ -1005,9 +1006,9 @@ Aucun avertissement PHP. Le lieu de test a ensuite été supprimé de la base.
   ou une liste des 26 noms dans chaque fichier de traduction.
 - **Contenu des utilisateurs** (nom, description, avis) : non traduit, comme
   prévu par le cahier des charges.
-- **Langue du profil** : sera ajoutée à l'étape d'authentification, si elle
-  reste dans le cahier des charges (voir la proposition de réduction du
-  04.12.2026).
+- **Langue du profil** : passée en fonctionnalité optionnelle avec la
+  réduction de portée validée le 09.12.2026 ; la langue reste choisie par
+  cookie.
 
 ### Étape 8 – Sessions, authentification et autorisation (séance 9, 05.12.2026)
 
@@ -1213,6 +1214,30 @@ Les comptes et lieux de test ont ensuite été supprimés de la base locale.
   du délai de PHPMailer avant d'afficher le message d'erreur.
 - **Pas de lien** vers le site dans les e-mails : l'adresse du site
   (localhost ou Infomaniak) devrait être ajoutée à la configuration.
+
+### Réduction de la portée validée (09.12.2026)
+
+Après le départ de Samuel Develey, une [réduction de la portée](proposition_reduction_portee.md)
+a été proposée le 04.12.2026. L'enseignant l'a **validée le 09.12.2026**. Le
+[cahier des charges](cahier_charges.md) a été mis à jour (branche
+`docs/reduction-portee`) :
+
+| Domaine | Avant | Après |
+| --- | --- | --- |
+| Profil | Tableau de bord + page de modification, langue dans le profil | Une page « Mon profil » (nom, e-mail, mot de passe) ; langue par cookie |
+| Mes lieux | Modification et suppression | Liste avec statut ; suppression d'un lieu en attente ou refusé |
+| Avis | Ajout, modification, suppression | Ajout et suppression |
+| Administration | Modération des lieux et des avis | Modération des lieux |
+| E-mails | Bienvenue et décision de modération | Bienvenue (la décision, devenue optionnelle, est déjà réalisée) |
+| Workflow Git | Revues des pull requests | Relecture par l'auteur avant la fusion |
+| Pages privées | 7 | 5 (minimum demandé) |
+
+Tous les critères obligatoires de la grille restent couverts. Ce qui a été
+retiré est listé, par ordre de priorité, dans les fonctionnalités optionnelles
+(cahier des charges, section 9). Le modèle de données ne change pas.
+
+**Reste à réaliser** : « Mon profil », « Mes lieux », « Rédiger un avis » (et
+la suppression de son avis).
 
 ## Questions ouvertes à poser au professeur
 
