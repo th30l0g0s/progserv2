@@ -1,0 +1,22 @@
+; Configuration de l'envoi des e-mails (cours ProgServ2, chapitre 10)
+; Copier ce fichier en « mail.ini » (non versionné) et adapter les valeurs.
+;
+; En local (Docker Compose du cours), les valeurs ci-dessous envoient les
+; e-mails à Mailpit : ils ne partent pas vraiment et s'affichent sur
+; http://localhost:8025.
+;
+; En production (Infomaniak) :
+;   host = "mail.infomaniak.com"
+;   port = 465
+;   authentication = true
+;   username = "<adresse e-mail Infomaniak>"
+;   password = "<mot de passe de cette adresse>"
+;   from_email = "<adresse e-mail Infomaniak>"
+host = "mailpit"
+port = 1025
+authentication = false
+username = ""
+; Mettre le mot de passe entre guillemets doubles (comme pour database.ini)
+password = ""
+from_email = "no-reply@mailpit.localhost"
+from_name = "site4night"
