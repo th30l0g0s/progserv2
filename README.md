@@ -126,7 +126,7 @@ accessibles depuis le navigateur, comme en local.
    nouvel utilisateur avec tous les droits. Infomaniak préfixe les noms.
 4. **Schéma et données** : phpMyAdmin d'Infomaniak → base sélectionnée →
    **Importer** → `src/db/script.sql`.
-5. **Fichiers** : envoi par SFTP (Cyberduck) des dossiers `public/`, `src/`,
+5. **Fichiers** : envoi par SFTP (FileZilla) des dossiers `public/`, `src/`,
    `components/` et `config/` (sans `database.ini` local) dans
    `/sites/progserv2.laurenternst.ch/`. Identifiants : hébergement → **FTP / SSH**.
 6. **Configuration** : sur le serveur, copie de `config/database.ini.example`
@@ -1044,8 +1044,8 @@ Aucun avertissement PHP.
 - **Profil** (§ 4.1) : la modification du profil sera ajoutée à une étape
   suivante.
 - **Comptes de test en production** : les mots de passe des comptes `admin` et
-  `testeur` figurent en commentaire dans `script.sql`. Sur Infomaniak, ils
-  doivent être changés (ou les comptes supprimés).
+  `testeur` figurent en commentaire dans `script.sql`. Sur Infomaniak, ces
+  comptes sont désactivés (voir [Comptes en production](#comptes-en-production)).
 
 ## Questions ouvertes à poser au professeur
 
